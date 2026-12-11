@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0a12">
   <title>给你的生日小信封</title>
-  <script>window.BIRTHDAY_SUPABASE = { url: "https://ykmieebhgmrikeocmjkm.supabase.co", anonKey: "sb_publishable_BVG9VpAp3AlLO5rjCF45Jg_0Ah3m8iq" };</script>
+  <script>window.BIRTHDAY_SUPABASE = { url: "PASTE_SUPABASE_PROJECT_URL", anonKey: "PASTE_SUPABASE_ANON_KEY" };</script>
   <style>
     :root {
       color-scheme: dark;
@@ -366,9 +366,13 @@
       top: var(--photo-y, 28%);
       left: var(--photo-x, 20%);
       z-index: 1;
+      display: grid;
       width: clamp(116px, 15vw, 162px);
-      padding: 7px 7px 30px;
-      overflow: hidden;
+      aspect-ratio: 0.72;
+      grid-template-rows: minmax(0, 1fr) 18px;
+      gap: 5px;
+      padding: 7px 7px 8px;
+      overflow: visible;
       border-radius: 3px;
       background: #f8f2e8;
       box-shadow: 0 18px 44px var(--shadow);
@@ -395,24 +399,28 @@
     }
 
     .photo-card .photo-caption {
-      position: absolute;
-      right: 10px;
-      bottom: 8px;
-      left: 10px;
+      position: static;
+      display: block;
+      height: 18px;
+      min-width: 0;
+      margin: 0;
+      padding: 0 2px;
       overflow: hidden;
       color: rgba(34, 29, 26, 0.64);
       font-family: var(--serif);
       font-size: 10px;
-      line-height: 1.2;
+      line-height: 18px;
       text-align: center;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     .photo-visual {
+      position: relative;
       display: grid;
       width: 100%;
-      aspect-ratio: 0.82;
+      height: 100%;
+      min-height: 0;
       overflow: hidden;
       place-items: center;
       border-radius: 1px;
@@ -427,6 +435,8 @@
     }
 
     .photo-visual img {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -1368,6 +1378,51 @@
       font-size: 10px;
     }
 
+    .file-picker-row {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .file-picker {
+      position: relative;
+      display: inline-flex;
+      min-height: 34px;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .file-picker input[type="file"] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .file-status {
+      min-width: 0;
+      overflow: hidden;
+      color: rgba(255,255,255,0.48);
+      font-size: 10px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-status.has-file {
+      color: #b7e2c8;
+    }
+
     .upload-slot input[type="text"] {
       min-height: 39px;
       padding: 0 11px;
@@ -2111,27 +2166,42 @@
         <div class="editor-section-body">
           <div class="upload-slot">
             <div class="upload-slot-head"><span>拍立得 1</span><button class="mini-remove" type="button" data-remove-photo="0">移除</button></div>
-            <input type="file" accept="image/*" data-photo-input="0">
+            <div class="file-picker-row">
+              <label class="file-picker"><span>选择照片</span><input type="file" accept="image/*" data-photo-input="0"></label>
+              <span class="file-status" data-file-status="0">未选择</span>
+            </div>
             <input type="text" maxlength="28" data-caption-input="0" aria-label="拍立得 1 文字">
           </div>
           <div class="upload-slot">
             <div class="upload-slot-head"><span>拍立得 2</span><button class="mini-remove" type="button" data-remove-photo="1">移除</button></div>
-            <input type="file" accept="image/*" data-photo-input="1">
+            <div class="file-picker-row">
+              <label class="file-picker"><span>选择照片</span><input type="file" accept="image/*" data-photo-input="1"></label>
+              <span class="file-status" data-file-status="1">未选择</span>
+            </div>
             <input type="text" maxlength="28" data-caption-input="1" aria-label="拍立得 2 文字">
           </div>
           <div class="upload-slot">
             <div class="upload-slot-head"><span>拍立得 3</span><button class="mini-remove" type="button" data-remove-photo="2">移除</button></div>
-            <input type="file" accept="image/*" data-photo-input="2">
+            <div class="file-picker-row">
+              <label class="file-picker"><span>选择照片</span><input type="file" accept="image/*" data-photo-input="2"></label>
+              <span class="file-status" data-file-status="2">未选择</span>
+            </div>
             <input type="text" maxlength="28" data-caption-input="2" aria-label="拍立得 3 文字">
           </div>
           <div class="upload-slot">
             <div class="upload-slot-head"><span>拍立得 4（可选）</span><button class="mini-remove" type="button" data-remove-photo="3">移除</button></div>
-            <input type="file" accept="image/*" data-photo-input="3">
+            <div class="file-picker-row">
+              <label class="file-picker"><span>选择照片</span><input type="file" accept="image/*" data-photo-input="3"></label>
+              <span class="file-status" data-file-status="3">未选择</span>
+            </div>
             <input type="text" maxlength="28" data-caption-input="3" aria-label="拍立得 4 文字">
           </div>
           <div class="upload-slot">
             <div class="upload-slot-head"><span>拍立得 5（可选）</span><button class="mini-remove" type="button" data-remove-photo="4">移除</button></div>
-            <input type="file" accept="image/*" data-photo-input="4">
+            <div class="file-picker-row">
+              <label class="file-picker"><span>选择照片</span><input type="file" accept="image/*" data-photo-input="4"></label>
+              <span class="file-status" data-file-status="4">未选择</span>
+            </div>
             <input type="text" maxlength="28" data-caption-input="4" aria-label="拍立得 5 文字">
           </div>
           <small>照片只在你的浏览器中处理，不会上传到服务器。</small>
@@ -2225,6 +2295,7 @@
         date: defaultDate,
         theme: "midnight",
         photos: [null, null, null, null, null],
+        photoNames: ["", "", "", "", ""],
         stickers: [null, null, null],
         photoCaptions: [
           "今天也有好好长大",
@@ -2277,6 +2348,7 @@
       const musicButton = document.querySelector("#musicButton");
       const photoCards = [...document.querySelectorAll(".photo-card")];
       const photoInputs = [...document.querySelectorAll("[data-photo-input]")];
+      const fileStatuses = [...document.querySelectorAll("[data-file-status]")];
       const captionInputs = [...document.querySelectorAll("[data-caption-input]")];
       const stickerInputs = [...document.querySelectorAll("[data-sticker-input]")];
       const stickerImages = [...document.querySelectorAll("[data-sticker-image]")];
@@ -2322,6 +2394,7 @@
           ...defaults,
           ...stored,
           photos: Array.from({ length: 5 }, (_, index) => stored.photos?.[index] || null),
+          photoNames: Array.from({ length: 5 }, (_, index) => stored.photoNames?.[index] || ""),
           stickers: Array.from({ length: 3 }, (_, index) => stored.stickers?.[index] || null),
           photoCaptions: Array.from(
             { length: 5 },
@@ -2382,6 +2455,13 @@
             image.removeAttribute("src");
             card.classList.remove("has-photo");
           }
+        });
+
+        fileStatuses.forEach((status, index) => {
+          const name = state.photoNames[index];
+          const hasPhoto = Boolean(state.photos[index]);
+          status.textContent = name ? `已选择：${name}` : hasPhoto ? "已选择照片" : "未选择";
+          status.classList.toggle("has-file", hasPhoto);
         });
 
         stickerImages.forEach((image, index) => {
@@ -3250,6 +3330,7 @@
           showToast(`正在放好拍立得 ${index + 1}…`);
           try {
             state.photos[index] = await compressImage(file);
+            state.photoNames[index] = file.name;
             state.items[`photo${index + 1}`] = true;
             render();
             saveState();
@@ -3282,7 +3363,9 @@
 
       document.querySelectorAll("[data-remove-photo]").forEach((button) => {
         button.addEventListener("click", () => {
-          state.photos[Number(button.dataset.removePhoto)] = null;
+          const index = Number(button.dataset.removePhoto);
+          state.photos[index] = null;
+          state.photoNames[index] = "";
           render();
           saveState();
           showToast("已移除这张照片");
@@ -3300,6 +3383,7 @@
 
       document.querySelector("#clearPhotos").addEventListener("click", () => {
         state.photos = [null, null, null, null, null];
+        state.photoNames = ["", "", "", "", ""];
         render();
         saveState();
         showToast("已恢复默认卡片");
