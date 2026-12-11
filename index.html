@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0a12">
   <title>给你的生日小信封</title>
-  <script>window.BIRTHDAY_SUPABASE = { url: "PASTE_SUPABASE_PROJECT_URL", anonKey: "PASTE_SUPABASE_ANON_KEY" };</script>
+  <script>window.BIRTHDAY_SUPABASE = { url: "https://ykmieebhgmrikeocmjkm.supabase.co", anonKey: "sb_publishable_BVG9VpAp3AlLO5rjCF45Jg_0Ah3m8iq" };</script>
   <style>
     :root {
       color-scheme: dark;
@@ -1534,6 +1534,68 @@
       letter-spacing: 0.04em;
     }
 
+    .online-share-button {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 13px;
+      border: 1px solid color-mix(in srgb, var(--accent) 70%, white);
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--accent) 20%, #1b1420);
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .online-share-button:disabled {
+      cursor: wait;
+      opacity: 0.58;
+    }
+
+    .share-result {
+      margin-top: 11px;
+      padding: 13px;
+      border: 1px solid rgba(244,200,115,0.26);
+      border-radius: 12px;
+      background: rgba(244,200,115,0.06);
+    }
+
+    .share-result p {
+      margin: 0 0 9px;
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .share-link-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 7px;
+    }
+
+    .share-link-row input {
+      min-width: 0;
+      height: 38px;
+      padding: 0 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 9px;
+      background: rgba(0,0,0,0.22);
+      color: var(--ink);
+      font-size: 10px;
+    }
+
+    .share-link-row button {
+      padding: 0 12px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--gold);
+      color: #20170f;
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
     .export-help {
       margin: 8px 2px 0;
       color: rgba(255,255,255,0.35);
@@ -2118,6 +2180,14 @@
       <button class="ghost-button" id="clearPhotos" type="button">清空照片</button>
       <button class="primary-button" id="saveSettings" type="button">完成并预览</button>
     </div>
+    <button class="online-share-button" id="createShareLink" type="button">生成分享网址</button>
+    <div class="share-result" id="shareResult" hidden>
+      <p>分享网址已生成</p>
+      <div class="share-link-row">
+        <input id="shareUrl" type="text" readonly aria-label="生成的分享网址">
+        <button id="copyShareLink" type="button">复制</button>
+      </div>
+    </div>
     <button class="export-button" id="exportPage" type="button">导出发送给朋友</button>
     <p class="export-help">导出的文件会带上当前文字和照片，可以直接发给朋友或上传到网页托管平台。</p>
   </aside>
@@ -2179,6 +2249,10 @@
       const toast = document.querySelector("#toast");
       const mainButton = document.querySelector("#mainButton");
       const mainButtonText = document.querySelector("#mainButtonText");
+      const createShareLink = document.querySelector("#createShareLink");
+      const shareResult = document.querySelector("#shareResult");
+      const shareUrlInput = document.querySelector("#shareUrl");
+      const copyShareLink = document.querySelector("#copyShareLink");
       const tip = document.querySelector("#tip");
       const sparkleSky = document.querySelector("#sparkleSky");
       const musicButton = document.querySelector("#musicButton");
@@ -2201,6 +2275,9 @@
         note: "手写便利贴"
       };
       const revealOrder = ["letter", "photo1", "ticket", "note", "photo2", "photo3", "photo4", "photo5"];
+      const sharedPageId = new URLSearchParams(window.location.search).get("p");
+      const supabaseConfig = window.BIRTHDAY_SUPABASE || {};
+      if (sharedPageId) body.dataset.shareMode = "true";
       const textInputs = [
         recipientInput,
         subtitleInput,
@@ -2924,6 +3001,138 @@
         }
       }
 
+      function isSupabaseConfigured() {
+        return (
+          typeof supabaseConfig.url === "string" &&
+          supabaseConfig.url.startsWith("https://") &&
+          typeof supabaseConfig.anonKey === "string" &&
+          supabaseConfig.anonKey.length > 20
+        );
+      }
+
+      function supabaseHeaders() {
+        return {
+          apikey: supabaseConfig.anonKey,
+          Authorization: `Bearer ${supabaseConfig.anonKey}`,
+          "Content-Type": "application/json"
+        };
+      }
+
+      function resizePhotoDataUrl(source, maxSide = 720, quality = 0.7) {
+        if (!source) return Promise.resolve(null);
+        return new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onerror = reject;
+          image.onload = () => {
+            const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            const context = canvas.getContext("2d");
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          image.src = source;
+        });
+      }
+
+      async function createSharePayload() {
+        const snapshot = structuredClone(state);
+        snapshot.photos = await Promise.all(snapshot.photos.map((photo) => resizePhotoDataUrl(photo)));
+        return {
+          version: 1,
+          ...snapshot
+        };
+      }
+
+      function makeShareId() {
+        if (window.crypto?.randomUUID) return window.crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+        const bytes = crypto.getRandomValues(new Uint8Array(6));
+        return [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("");
+      }
+
+      async function generateOnlineShareLink() {
+        if (!isSupabaseConfigured()) {
+          showToast("Supabase 配置尚未填写");
+          return;
+        }
+
+        updateFromForm();
+        createShareLink.disabled = true;
+        createShareLink.textContent = "正在生成分享网址…";
+        try {
+          const payload = await createSharePayload();
+          const id = makeShareId();
+          const response = await fetch(`${supabaseConfig.url}/rest/v1/birthday_pages`, {
+            method: "POST",
+            headers: {
+              ...supabaseHeaders(),
+              Prefer: "return=minimal"
+            },
+            body: JSON.stringify({ id, payload })
+          });
+
+          if (!response.ok) {
+            const message = (await response.text()).slice(0, 180);
+            throw new Error(message || `保存失败（${response.status}）`);
+          }
+
+          const shareUrl = new URL(window.location.href);
+          shareUrl.search = "";
+          shareUrl.hash = "";
+          shareUrl.searchParams.set("p", id);
+          shareUrlInput.value = shareUrl.toString();
+          shareResult.hidden = false;
+          showToast("分享网址已生成");
+        } catch (error) {
+          showToast(`生成失败：${error.message || "请稍后重试"}`);
+        } finally {
+          createShareLink.disabled = false;
+          createShareLink.textContent = "生成分享网址";
+        }
+      }
+
+      async function loadSharedBirthdayPage(id) {
+        if (!isSupabaseConfigured()) {
+          tip.textContent = "分享服务尚未配置";
+          return;
+        }
+        try {
+          const response = await fetch(
+            `${supabaseConfig.url}/rest/v1/birthday_pages?id=eq.${encodeURIComponent(id)}&select=payload`,
+            { headers: supabaseHeaders() }
+          );
+          if (!response.ok) throw new Error(`读取失败（${response.status}）`);
+          const rows = await response.json();
+          if (!Array.isArray(rows) || rows.length === 0) throw new Error("这份生日页不存在或已失效");
+
+          state = normalizeState(rows[0].payload);
+          syncForm();
+          render();
+          document.title = `给 ${state.recipient || "你"} 的生日小信封`;
+          mainButtonText.textContent = "打开信封";
+          tip.textContent = "轻点火漆印，打开你的专属生日小信封";
+        } catch (error) {
+          tip.textContent = error.message || "分享内容暂时无法打开";
+          mainButton.disabled = true;
+          document.querySelector("#envelopeButton").disabled = true;
+          showToast(error.message || "分享内容暂时无法打开");
+        }
+      }
+
+      async function copyGeneratedLink() {
+        const value = shareUrlInput.value;
+        if (!value) return;
+        try {
+          await navigator.clipboard.writeText(value);
+        } catch {
+          shareUrlInput.focus();
+          shareUrlInput.select();
+          document.execCommand("copy");
+        }
+        showToast("分享网址已复制");
+      }
+
       document.querySelector("#envelopeButton").addEventListener("click", openEnvelope);
       mainButton.addEventListener("click", () => {
         if (!stage.classList.contains("is-open")) {
@@ -3083,6 +3292,9 @@
         showToast("设置已保存");
       });
 
+      createShareLink.addEventListener("click", generateOnlineShareLink);
+      copyShareLink.addEventListener("click", copyGeneratedLink);
+
       document.querySelector("#exportPage").addEventListener("click", async () => {
         updateFromForm();
         const clone = document.documentElement.cloneNode(true);
@@ -3144,6 +3356,12 @@
       createStarField();
       syncForm();
       render();
+      if (!isSupabaseConfigured()) createShareLink.hidden = true;
+      if (sharedPageId) {
+        createShareLink.hidden = true;
+        shareResult.hidden = true;
+        loadSharedBirthdayPage(sharedPageId);
+      }
       startMusic();
     })();
   </script>
