@@ -1,0 +1,3150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0a12">
+  <title>给你的生日小信封</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0a12;
+      --bg-2: #141122;
+      --ink: #f8f2e8;
+      --muted: #b7afc4;
+      --paper: #f8efdd;
+      --paper-2: #e7dbc7;
+      --paper-ink: #25211f;
+      --accent: #ff5f74;
+      --accent-deep: #db344f;
+      --gold: #f4c873;
+      --line: rgba(248, 242, 232, 0.14);
+      --glass: rgba(255, 255, 255, 0.07);
+      --shadow: rgba(0, 0, 0, 0.38);
+      --seal-image: url("assets/seal-red.webp");
+      --serif: "STSong", "Songti SC", "SimSun", serif;
+      --sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-height: 100%;
+      background: var(--bg);
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--ink);
+      font-family: var(--sans);
+      background:
+        radial-gradient(circle at 14% 17%, rgba(255, 95, 116, 0.16), transparent 25%),
+        radial-gradient(circle at 83% 72%, rgba(112, 104, 255, 0.18), transparent 28%),
+        radial-gradient(circle at 50% 110%, rgba(244, 200, 115, 0.1), transparent 30%),
+        linear-gradient(155deg, var(--bg), var(--bg-2));
+      transition: background 350ms ease;
+    }
+
+    body[data-theme="rose"] {
+      --bg: #16090e;
+      --bg-2: #32121d;
+      --accent: #ff8092;
+      --accent-deep: #eb4962;
+      --gold: #ffd399;
+      --seal-image: url("assets/seal-pink.webp");
+    }
+
+    body[data-theme="sage"] {
+      --bg: #0b1210;
+      --bg-2: #14221e;
+      --accent: #87b69c;
+      --accent-deep: #5d8f76;
+      --gold: #dfd59c;
+      --seal-image: url("assets/seal-green.webp");
+    }
+
+    body::before,
+    body::after {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      content: "";
+    }
+
+    body::before {
+      opacity: 0.38;
+      background-image:
+        radial-gradient(circle, rgba(255,255,255,0.9) 0 1px, transparent 1.4px),
+        radial-gradient(circle, rgba(255,205,220,0.75) 0 1px, transparent 1.5px),
+        radial-gradient(circle, rgba(159,174,255,0.8) 0 1px, transparent 1.6px),
+        radial-gradient(circle, rgba(255,230,160,0.68) 0 1px, transparent 1.5px);
+      background-position: 0 0, 24px 37px, 62px 13px, 83px 59px;
+      background-size: 93px 91px, 117px 103px, 149px 137px, 173px 161px;
+      mask-image: linear-gradient(to bottom, black 0%, black 70%, transparent 100%);
+    }
+
+    .sparkle-sky {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .twinkle-star {
+      position: absolute;
+      width: var(--size);
+      height: var(--size);
+      border-radius: 50%;
+      background: var(--star-color);
+      box-shadow:
+        0 0 5px color-mix(in srgb, var(--star-color) 72%, transparent),
+        0 0 14px color-mix(in srgb, var(--star-color) 34%, transparent);
+      opacity: 0.18;
+      mix-blend-mode: screen;
+      animation: star-twinkle var(--duration) ease-in-out var(--delay) infinite;
+    }
+
+    .twinkle-star.is-cross {
+      border-radius: 0;
+      clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%);
+      filter: saturate(1.2) brightness(1.16);
+    }
+
+    @keyframes star-twinkle {
+      0%, 100% {
+        opacity: 0.14;
+        transform: scale(0.68) rotate(0deg);
+      }
+      45% {
+        opacity: 0.92;
+        transform: scale(1.23) rotate(12deg);
+      }
+      62% {
+        opacity: 0.32;
+        transform: scale(0.88) rotate(18deg);
+      }
+    }
+
+    body::after {
+      z-index: -1;
+      background:
+        linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at center, black, transparent 67%);
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 20;
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px clamp(20px, 4vw, 54px);
+      pointer-events: none;
+    }
+
+    .brand,
+    .top-actions {
+      pointer-events: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 50%;
+      background: rgba(0,0,0,0.18);
+      color: var(--gold);
+      letter-spacing: 0;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .soft-button {
+      display: inline-flex;
+      min-height: 40px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 15px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(12, 10, 18, 0.55);
+      color: var(--ink);
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+    }
+
+    .soft-button:hover {
+      border-color: rgba(255,255,255,0.33);
+      background: rgba(255,255,255,0.09);
+      transform: translateY(-1px);
+    }
+
+    .music-button {
+      min-width: 44px;
+    }
+
+    .music-button.is-playing .music-icon {
+      color: var(--gold);
+      animation: music-pulse 1.6s ease-in-out infinite;
+    }
+
+    .music-button:not(.is-playing) {
+      color: rgba(255,255,255,0.5);
+    }
+
+    @keyframes music-pulse {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-2px) scale(1.15); }
+    }
+
+    .soft-button:focus-visible,
+    .primary-button:focus-visible,
+    .icon-button:focus-visible,
+    .envelope-hit:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 4px;
+    }
+
+    body[data-share-mode="true"] #settingsButton {
+      display: none;
+    }
+
+    .main {
+      position: relative;
+      display: flex;
+      min-height: 100vh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 96px 20px 52px;
+    }
+
+    .intro {
+      position: relative;
+      z-index: 4;
+      width: min(760px, 92vw);
+      text-align: center;
+      transition: transform 650ms cubic-bezier(.2,.8,.2,1), opacity 500ms ease;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 13px;
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before,
+    .eyebrow::after {
+      width: 24px;
+      height: 1px;
+      background: currentColor;
+      content: "";
+      opacity: 0.7;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(42px, 7vw, 82px);
+      font-weight: 400;
+      letter-spacing: -0.055em;
+      line-height: 0.98;
+      text-wrap: balance;
+    }
+
+    h1 em {
+      color: var(--gold);
+      font-style: normal;
+    }
+
+    .subtitle {
+      max-width: 540px;
+      margin: 18px auto 0;
+      color: var(--muted);
+      font-size: clamp(13px, 1.4vw, 16px);
+      line-height: 1.8;
+    }
+
+    .stage {
+      --mx: 0px;
+      --my: 0px;
+      position: relative;
+      z-index: 5;
+      width: min(960px, 100%);
+      height: clamp(420px, 54vh, 560px);
+      margin-top: 14px;
+      overflow: visible;
+      perspective: 1400px;
+    }
+
+    .halo {
+      position: absolute;
+      top: 51%;
+      left: 50%;
+      width: min(560px, 78vw);
+      height: min(340px, 46vw);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.12), rgba(255,95,116,0.07) 40%, transparent 72%);
+      filter: blur(12px);
+      opacity: 0.75;
+      transform: translate(-50%, -50%);
+      transition: opacity 500ms ease, transform 800ms ease;
+    }
+
+    .is-open .halo {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1.22);
+    }
+
+    .floating-note {
+      position: absolute;
+      top: 8%;
+      left: 50%;
+      z-index: 2;
+      margin: 0;
+      color: rgba(255,255,255,0.33);
+      font-family: var(--serif);
+      font-size: clamp(18px, 2vw, 28px);
+      font-style: italic;
+      letter-spacing: 0.04em;
+      transform: translateX(calc(-50% + var(--mx))) rotate(-3deg);
+      transition: transform 500ms ease, opacity 300ms ease;
+    }
+
+    .is-open .floating-note {
+      opacity: 0;
+    }
+
+    .photo-card {
+      position: absolute;
+      top: var(--photo-y, 28%);
+      left: var(--photo-x, 20%);
+      z-index: 1;
+      width: clamp(116px, 15vw, 162px);
+      padding: 7px 7px 30px;
+      overflow: hidden;
+      border-radius: 3px;
+      background: #f8f2e8;
+      box-shadow: 0 18px 44px var(--shadow);
+      opacity: 0;
+      transform: translate(-50%, -50%) rotate(0) scale(0.72);
+      transition:
+        transform 850ms cubic-bezier(.18,.87,.22,1.02),
+        opacity 420ms ease,
+        filter 300ms ease;
+    }
+
+    .photo-card::after {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      width: 62%;
+      height: 22px;
+      border-radius: 1px;
+      background: rgba(246, 226, 187, 0.76);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+      content: "";
+      transform: translateX(-50%) rotate(-2deg);
+      mix-blend-mode: multiply;
+    }
+
+    .photo-card .photo-caption {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      left: 10px;
+      overflow: hidden;
+      color: rgba(34, 29, 26, 0.64);
+      font-family: var(--serif);
+      font-size: 10px;
+      line-height: 1.2;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .photo-visual {
+      display: grid;
+      width: 100%;
+      aspect-ratio: 0.82;
+      overflow: hidden;
+      place-items: center;
+      border-radius: 1px;
+      background:
+        linear-gradient(150deg, rgba(255,255,255,0.08), transparent 50%),
+        radial-gradient(circle at 28% 23%, #ffb4bd, transparent 28%),
+        radial-gradient(circle at 73% 67%, #7168c8, transparent 31%),
+        linear-gradient(145deg, #24243f, #69566e 48%, #efb87a);
+      color: rgba(255,255,255,0.82);
+      font-family: var(--serif);
+      font-size: 30px;
+    }
+
+    .photo-visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .photo-card.has-photo .photo-visual img {
+      display: block;
+    }
+
+    .photo-card.has-photo .photo-placeholder {
+      display: none;
+    }
+
+    .photo-card:nth-of-type(1) .photo-visual {
+      background:
+        radial-gradient(circle at 32% 26%, #ffc7bb, transparent 29%),
+        radial-gradient(circle at 68% 64%, #6f77c9, transparent 33%),
+        linear-gradient(145deg, #27253e, #6c596d 48%, #e9b271);
+    }
+
+    .photo-card:nth-of-type(2) .photo-visual {
+      background:
+        radial-gradient(circle at 71% 25%, #fff1bc, transparent 22%),
+        radial-gradient(circle at 30% 72%, #d5435e, transparent 30%),
+        linear-gradient(145deg, #14121b, #2d2438 55%, #86636f);
+    }
+
+    .photo-card:nth-of-type(3) .photo-visual {
+      background:
+        radial-gradient(circle at 34% 25%, #d9f4ed, transparent 25%),
+        radial-gradient(circle at 68% 72%, #f2c99c, transparent 28%),
+        linear-gradient(145deg, #42687b, #8b9d84 53%, #deb476);
+    }
+
+    .photo-card:nth-of-type(4) .photo-visual {
+      background:
+        radial-gradient(circle at 27% 25%, #ffd19f, transparent 25%),
+        radial-gradient(circle at 70% 68%, #ff778d, transparent 24%),
+        linear-gradient(145deg, #54446d, #86616c 56%, #e4bd93);
+    }
+
+    .photo-card:nth-of-type(5) .photo-visual {
+      background:
+        radial-gradient(circle at 68% 24%, #d5f3ee, transparent 26%),
+        radial-gradient(circle at 28% 68%, #7d7bd1, transparent 30%),
+        linear-gradient(145deg, #253e52, #4e7776 55%, #d7d193);
+    }
+
+    .photo-card.polaroid-a {
+      --photo-x: 16%;
+      --photo-y: 25%;
+      z-index: 3;
+    }
+
+    .photo-card.polaroid-b {
+      --photo-x: 84%;
+      --photo-y: 24%;
+      z-index: 2;
+    }
+
+    .photo-card.polaroid-c {
+      --photo-x: 81%;
+      --photo-y: 78%;
+      z-index: 5;
+    }
+
+    .photo-card.polaroid-d {
+      --photo-x: 32%;
+      --photo-y: 14%;
+      z-index: 2;
+      width: clamp(100px, 12vw, 136px);
+    }
+
+    .photo-card.polaroid-e {
+      --photo-x: 67%;
+      --photo-y: 11%;
+      z-index: 1;
+      width: clamp(96px, 11vw, 126px);
+    }
+
+    .is-open .photo-card.polaroid-a {
+      opacity: 1;
+      transform: translate(calc(-50% + var(--mx)*0.65), -50%) rotate(-9deg) scale(1);
+    }
+
+    .is-open .photo-card.polaroid-b {
+      opacity: 1;
+      transition-delay: 70ms;
+      transform: translate(calc(-50% + var(--mx)*0.52), -50%) rotate(9deg) scale(0.94);
+    }
+
+    .is-open .photo-card.polaroid-c {
+      opacity: 1;
+      transition-delay: 130ms;
+      transform: translate(calc(-50% + var(--mx)*0.4), -50%) rotate(6deg) scale(0.8);
+    }
+
+    .is-open .photo-card.polaroid-d {
+      opacity: 1;
+      transition-delay: 190ms;
+      transform: translate(calc(-50% + var(--mx)*0.44), -50%) rotate(-5deg) scale(0.88);
+    }
+
+    .is-open .photo-card.polaroid-e {
+      opacity: 1;
+      transition-delay: 240ms;
+      transform: translate(calc(-50% + var(--mx)*0.5), -50%) rotate(7deg) scale(0.84);
+    }
+
+    .letter {
+      position: absolute;
+      top: 48%;
+      left: 50%;
+      z-index: 2;
+      width: min(390px, 74vw);
+      min-height: 230px;
+      padding: clamp(24px, 4vw, 38px);
+      overflow: hidden;
+      border: 1px solid rgba(80,60,34,0.08);
+      border-radius: 3px;
+      background:
+        linear-gradient(rgba(79, 65, 44, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(79, 65, 44, 0.04) 1px, transparent 1px),
+        linear-gradient(145deg, #fffaf0, var(--paper));
+      background-size: 25px 25px, 25px 25px, auto;
+      box-shadow: 0 20px 55px rgba(0,0,0,0.26);
+      color: var(--paper-ink);
+      opacity: 0;
+      transform: translate(-50%, 35%) rotate(0);
+      transform-origin: center bottom;
+      transition:
+        transform 900ms cubic-bezier(.17,.85,.2,1),
+        opacity 300ms ease;
+    }
+
+    .letter::before {
+      position: absolute;
+      top: 14px;
+      right: 15px;
+      width: 44px;
+      height: 52px;
+      border: 2px dashed color-mix(in srgb, var(--accent) 62%, transparent);
+      border-radius: 2px;
+      content: "";
+      opacity: 0.65;
+      transform: rotate(4deg);
+    }
+
+    .is-open .letter {
+      z-index: 6;
+      opacity: 1;
+      transform: translate(calc(-50% + var(--mx)*0.28), -72%) rotate(-1.4deg);
+    }
+
+    .letter-kicker {
+      margin: 0 0 15px;
+      color: var(--accent-deep);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .letter-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(25px, 3.2vw, 36px);
+      font-weight: 500;
+      letter-spacing: -0.04em;
+    }
+
+    .letter-message {
+      margin: 16px 0 0;
+      font-family: var(--serif);
+      font-size: clamp(14px, 1.55vw, 17px);
+      line-height: 1.85;
+      white-space: pre-line;
+    }
+
+    .letter-footer {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-top: 25px;
+    }
+
+    .signature {
+      font-family: var(--serif);
+      font-size: 15px;
+      font-style: italic;
+    }
+
+    .letter-date {
+      color: rgba(37,33,31,0.55);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    .envelope-wrap {
+      position: absolute;
+      top: 51%;
+      left: 50%;
+      z-index: 8;
+      width: min(430px, 84vw);
+      aspect-ratio: 1.56;
+      transform: translate(calc(-50% + var(--mx)*0.18), calc(-21% + var(--my)*0.18));
+      transition:
+        transform 850ms cubic-bezier(.2,.86,.16,1),
+        opacity 220ms ease 120ms;
+    }
+
+    .is-open .envelope-wrap {
+      transform: translate(calc(-50% + var(--mx)*0.18), -12%) scale(0.92);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .envelope-hit {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      filter: drop-shadow(0 26px 25px rgba(0,0,0,0.36));
+    }
+
+    .envelope-body {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: 5px 5px 9px 9px;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,0.7), transparent 34%),
+        linear-gradient(145deg, #fffaf0, var(--paper-2));
+      box-shadow: inset 0 0 0 1px rgba(77,55,31,0.08);
+    }
+
+    .envelope-body::before,
+    .envelope-body::after {
+      position: absolute;
+      bottom: 0;
+      width: 74%;
+      height: 74%;
+      content: "";
+      transform-origin: bottom;
+    }
+
+    .envelope-body::before {
+      left: -18%;
+      background: linear-gradient(30deg, #f3e8d5 49.4%, transparent 50%);
+      transform: rotate(16deg);
+    }
+
+    .envelope-body::after {
+      right: -18%;
+      background: linear-gradient(-30deg, #fff9ec 49.4%, transparent 50%);
+      transform: rotate(-16deg);
+    }
+
+    .pocket {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 3;
+      height: 69%;
+      clip-path: polygon(0 100%, 0 22%, 50% 73%, 100% 22%, 100% 100%);
+      background:
+        linear-gradient(145deg, rgba(255,255,255,0.78), transparent 48%),
+        linear-gradient(160deg, #f7ecd8, #e8dac2);
+      box-shadow: 0 -1px 0 rgba(70,50,30,0.08);
+    }
+
+    .flap {
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      z-index: 7;
+      height: 60%;
+      border-radius: 5px 5px 2px 2px;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      background:
+        linear-gradient(145deg, rgba(255,255,255,0.76), transparent 42%),
+        linear-gradient(160deg, #fff9eb, #eee0c8);
+      transform-origin: top center;
+      transition: transform 700ms cubic-bezier(.35,.08,.18,1);
+      backface-visibility: hidden;
+    }
+
+    .is-open .flap {
+      transform: rotateX(-178deg);
+    }
+
+    .seal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      z-index: 9;
+      display: block;
+      width: clamp(58px, 8vw, 76px);
+      aspect-ratio: 1;
+      border: 0;
+      border-radius: 50%;
+      background: var(--seal-image) center / contain no-repeat;
+      filter: drop-shadow(0 9px 11px rgba(0,0,0,0.32));
+      transform: translate(-50%, -50%) rotate(-4deg);
+      transition: transform 260ms ease, opacity 250ms ease;
+    }
+
+    .envelope-hit:hover .seal {
+      transform: translate(-50%, -50%) rotate(3deg) scale(1.05);
+    }
+
+    .is-open .seal {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.42) rotate(20deg);
+    }
+
+    .ticket {
+      position: absolute;
+      top: 78%;
+      left: 18%;
+      z-index: 5;
+      display: grid;
+      width: clamp(210px, 26vw, 270px);
+      min-height: 88px;
+      grid-template-columns: 1fr 64px;
+      overflow: hidden;
+      border-radius: 6px;
+      background:
+        linear-gradient(90deg, transparent 49%, rgba(68,49,30,0.09) 50%, transparent 51%),
+        linear-gradient(145deg, #fff8e8, #efdfc7);
+      box-shadow: 0 14px 30px rgba(0,0,0,0.28);
+      color: var(--paper-ink);
+      opacity: 0;
+      transform: translate(-50%, -50%) rotate(-7deg) scale(0.76);
+      transition:
+        transform 820ms cubic-bezier(.18,.87,.22,1.02) 120ms,
+        opacity 380ms ease 120ms;
+    }
+
+    .ticket::before,
+    .ticket::after {
+      position: absolute;
+      left: calc(100% - 72px);
+      z-index: 2;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--bg);
+      content: "";
+      transform: translateX(-50%);
+    }
+
+    .ticket::before {
+      top: -7px;
+    }
+
+    .ticket::after {
+      bottom: -7px;
+    }
+
+    .is-open .ticket {
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(-7deg) scale(1);
+    }
+
+    .ticket-main,
+    .ticket-stub {
+      position: relative;
+      padding: 13px 14px;
+    }
+
+    .ticket-main {
+      border-right: 1px dashed rgba(71,45,23,0.22);
+    }
+
+    .ticket-kicker {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--accent-deep);
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .ticket-title {
+      display: block;
+      overflow: hidden;
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ticket-subtitle {
+      margin: 6px 0 0;
+      overflow: hidden;
+      color: rgba(37,33,31,0.58);
+      font-size: 9px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ticket-stub {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      background: repeating-linear-gradient(90deg, transparent 0 3px, rgba(37,33,31,0.045) 3px 4px);
+      font-size: 8px;
+      text-align: center;
+    }
+
+    .ticket-date {
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      writing-mode: vertical-rl;
+    }
+
+    .ticket-no {
+      color: rgba(37,33,31,0.48);
+      letter-spacing: 0.04em;
+    }
+
+    .sticky-note {
+      position: absolute;
+      top: 61%;
+      left: 69%;
+      z-index: 7;
+      width: clamp(150px, 19vw, 196px);
+      min-height: clamp(116px, 15vw, 150px);
+      padding: 27px 20px 18px;
+      border-radius: 2px;
+      background:
+        linear-gradient(150deg, rgba(255,255,255,0.62), transparent 32%),
+        linear-gradient(145deg, #fff3b7, #f2d38c);
+      box-shadow: 0 14px 32px rgba(0,0,0,0.27);
+      color: #3f3323;
+      opacity: 0;
+      transform: translate(-50%, -50%) rotate(7deg) scale(0.74);
+      transition:
+        transform 820ms cubic-bezier(.18,.87,.22,1.02) 180ms,
+        opacity 380ms ease 180ms;
+    }
+
+    .sticky-note::before {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      width: 58px;
+      height: 20px;
+      background: rgba(255,255,255,0.58);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.09);
+      content: "";
+      transform: translateX(-50%) rotate(-3deg);
+    }
+
+    .is-open .sticky-note {
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(7deg) scale(1);
+    }
+
+    .sticky-note p {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(13px, 1.3vw, 15px);
+      font-style: italic;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+
+    .sticky-note .tiny-signature {
+      display: block;
+      margin-top: 12px;
+      color: rgba(63,51,35,0.58);
+      font-family: var(--serif);
+      font-size: 10px;
+      text-align: right;
+    }
+
+    .sticker-set {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 360ms ease 240ms;
+    }
+
+    .is-open .sticker-set {
+      opacity: 1;
+    }
+
+    .sticker-slot {
+      position: absolute;
+      display: none;
+      width: var(--sticker-size, 82px);
+      height: var(--sticker-size, 82px);
+      object-fit: contain;
+      filter: drop-shadow(0 8px 9px rgba(0,0,0,0.24));
+      transform-origin: center;
+    }
+
+    .sticker-slot.has-sticker {
+      display: block;
+    }
+
+    .sticker-slot-a {
+      top: 3%;
+      left: 2%;
+      --sticker-size: clamp(54px, 7vw, 76px);
+      transform: rotate(-9deg);
+    }
+
+    .sticker-slot-b {
+      top: 2%;
+      right: 2%;
+      --sticker-size: clamp(58px, 8vw, 90px);
+      transform: rotate(8deg);
+    }
+
+    .sticker-slot-c {
+      bottom: 0;
+      left: 50%;
+      --sticker-size: clamp(46px, 6vw, 66px);
+      transform: rotate(12deg);
+    }
+
+    .keepsake[data-item]:not(.keepsake-static) {
+      outline: none;
+    }
+
+    .is-open.is-stacked .keepsake[aria-disabled="false"] {
+      cursor: pointer;
+    }
+
+    .is-open.is-stacked .keepsake[aria-disabled="false"]:hover {
+      filter: brightness(1.05) drop-shadow(0 0 13px rgba(244,200,115,0.25));
+    }
+
+    .keepsake[data-item]:not(.keepsake-static):focus-visible {
+      box-shadow: 0 0 0 3px var(--gold), 0 18px 44px var(--shadow);
+    }
+
+    .is-open.is-stacked .photo-card:not(.is-pulled),
+    .is-open.is-stacked .letter:not(.is-pulled),
+    .is-open.is-stacked .ticket:not(.is-pulled),
+    .is-open.is-stacked .sticky-note:not(.is-pulled) {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .is-open.is-stacked .photo-card:not(.is-pulled).polaroid-a {
+      top: 43%;
+      left: 31%;
+      z-index: 4;
+      transform: translate(-50%, -50%) rotate(-8deg) scale(0.86);
+    }
+
+    .is-open.is-stacked .photo-card:not(.is-pulled).polaroid-b {
+      top: 38%;
+      left: 69%;
+      z-index: 5;
+      transform: translate(-50%, -50%) rotate(9deg) scale(0.82);
+    }
+
+    .is-open.is-stacked .photo-card:not(.is-pulled).polaroid-c {
+      top: 61%;
+      left: 72%;
+      z-index: 3;
+      transform: translate(-50%, -50%) rotate(5deg) scale(0.76);
+    }
+
+    .is-open.is-stacked .photo-card:not(.is-pulled).polaroid-d {
+      top: 48%;
+      left: 25%;
+      z-index: 6;
+      transform: translate(-50%, -50%) rotate(4deg) scale(0.74);
+    }
+
+    .is-open.is-stacked .photo-card:not(.is-pulled).polaroid-e {
+      top: 47%;
+      left: 75%;
+      z-index: 8;
+      transform: translate(-50%, -50%) rotate(-4deg) scale(0.7);
+    }
+
+    .is-open.is-stacked .ticket:not(.is-pulled) {
+      top: 62%;
+      left: 33%;
+      z-index: 6;
+      transform: translate(-50%, -50%) rotate(-6deg) scale(0.92);
+    }
+
+    .is-open.is-stacked .letter:not(.is-pulled) {
+      top: 45%;
+      left: 50%;
+      z-index: 10;
+      transform: translate(-50%, -50%) rotate(-1deg) scale(0.91);
+    }
+
+    .is-open.is-stacked .sticky-note:not(.is-pulled) {
+      top: 55%;
+      left: 70%;
+      z-index: 7;
+      transform: translate(-50%, -50%) rotate(6deg) scale(0.94);
+    }
+
+    .is-open.is-stacked .sticker-set {
+      opacity: 0;
+    }
+
+    .is-open.is-inspecting .keepsake[data-item]:not(.is-focused):not(.item-off) {
+      opacity: 0.38;
+      filter: saturate(0.72) blur(0.4px);
+    }
+
+    .is-open.is-stacked article.photo-card.is-focused[data-item] {
+      top: 48%;
+      left: 50%;
+      z-index: 24;
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(-2deg) scale(1.35);
+    }
+
+    .is-open.is-stacked article.letter.is-focused[data-item] {
+      top: 47%;
+      left: 50%;
+      z-index: 24;
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(0.6deg) scale(1.12);
+    }
+
+    .is-open.is-stacked article.ticket.is-focused[data-item] {
+      top: 48%;
+      left: 50%;
+      z-index: 24;
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(-2deg) scale(1.3);
+    }
+
+    .is-open.is-stacked article.sticky-note.is-focused[data-item] {
+      top: 47%;
+      left: 50%;
+      z-index: 24;
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(-2deg) scale(1.25);
+    }
+
+    .keepsake.item-off {
+      opacity: 0 !important;
+      pointer-events: none;
+      filter: blur(4px);
+    }
+
+    .spark {
+      position: absolute;
+      z-index: 12;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+      opacity: 0;
+      pointer-events: none;
+      animation: confetti 1500ms cubic-bezier(.1,.65,.25,1) forwards;
+    }
+
+    @keyframes confetti {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.2);
+      }
+    }
+
+    .controls {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: -10px;
+    }
+
+    .primary-button,
+    .ghost-button {
+      display: inline-flex;
+      min-height: 50px;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 23px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
+    }
+
+    .primary-button {
+      border: 1px solid rgba(255,255,255,0.09);
+      background: var(--accent);
+      box-shadow: 0 12px 32px color-mix(in srgb, var(--accent) 25%, transparent);
+      color: #180b10;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .primary-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 38px color-mix(in srgb, var(--accent) 33%, transparent);
+    }
+
+    .ghost-button {
+      border: 1px solid var(--line);
+      background: var(--glass);
+      color: var(--ink);
+    }
+
+    .ghost-button:hover {
+      transform: translateY(-2px);
+      background: rgba(255,255,255,0.11);
+    }
+
+    .primary-button[hidden],
+    .ghost-button[hidden] {
+      display: none;
+    }
+
+    .tip {
+      position: relative;
+      z-index: 15;
+      min-height: 20px;
+      margin: 18px 0 0;
+      color: rgba(255,255,255,0.4);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-align: center;
+    }
+
+    .footer {
+      position: relative;
+      z-index: 4;
+      margin: 2px 0 0;
+      padding-bottom: 6px;
+      color: rgba(255,255,255,0.22);
+      font-size: 9px;
+      letter-spacing: 0.18em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(4,3,8,0.68);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 260ms ease;
+      backdrop-filter: blur(8px);
+    }
+
+    .drawer {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      bottom: 12px;
+      z-index: 41;
+      width: min(430px, calc(100vw - 24px));
+      padding: 26px;
+      overflow-y: auto;
+      border: 1px solid rgba(255,255,255,0.13);
+      border-radius: 22px;
+      background: rgba(17,14,25,0.94);
+      box-shadow: 0 28px 80px rgba(0,0,0,0.45);
+      transform: translateX(calc(100% + 30px));
+      transition: transform 340ms cubic-bezier(.2,.85,.2,1);
+    }
+
+    .drawer-open .drawer-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-open .drawer {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 26px;
+    }
+
+    .drawer-kicker {
+      margin: 0 0 7px;
+      color: var(--gold);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .drawer h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 28px;
+      font-weight: 500;
+    }
+
+    .icon-button {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: rgba(255,255,255,0.05);
+      cursor: pointer;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 17px;
+    }
+
+    .editor-section {
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 15px;
+      background: rgba(255,255,255,0.025);
+    }
+
+    .editor-section + .editor-section {
+      margin-top: 12px;
+    }
+
+    .editor-section summary {
+      display: flex;
+      min-height: 50px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 800;
+      list-style: none;
+    }
+
+    .editor-section summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .editor-section summary::after {
+      color: var(--gold);
+      content: "＋";
+      font-size: 17px;
+      font-weight: 400;
+    }
+
+    .editor-section[open] summary::after {
+      content: "−";
+    }
+
+    .editor-section-body {
+      display: grid;
+      gap: 16px;
+      padding: 4px 16px 18px;
+      border-top: 1px solid rgba(255,255,255,0.07);
+    }
+
+    .item-toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding-top: 13px;
+    }
+
+    .toggle-row {
+      display: flex;
+      min-height: 42px;
+      align-items: center;
+      gap: 9px;
+      padding: 0 11px;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 11px;
+      background: rgba(255,255,255,0.035);
+      color: rgba(255,255,255,0.77);
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .toggle-row input {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    .upload-slot {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      border: 1px dashed rgba(255,255,255,0.16);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.025);
+    }
+
+    .upload-slot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .upload-slot input[type="file"] {
+      width: 100%;
+      color: rgba(255,255,255,0.48);
+      font-size: 10px;
+    }
+
+    .upload-slot input[type="text"] {
+      min-height: 39px;
+      padding: 0 11px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 9px;
+      background: rgba(255,255,255,0.05);
+      color: var(--ink);
+      font-size: 11px;
+      outline: none;
+    }
+
+    .upload-slot input::file-selector-button {
+      margin-right: 8px;
+      padding: 7px 10px;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      color: var(--ink);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-remove {
+      padding: 5px 8px;
+      border: 1px solid rgba(255,255,255,0.11);
+      border-radius: 999px;
+      background: transparent;
+      color: rgba(255,255,255,0.53);
+      cursor: pointer;
+      font-size: 9px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field label {
+      color: #d6cfdf;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .field small {
+      color: rgba(255,255,255,0.38);
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    .field input[type="text"],
+    .field input[type="date"],
+    .field textarea {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.11);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.055);
+      color: var(--ink);
+      outline: none;
+      transition: border-color 180ms ease, background 180ms ease;
+    }
+
+    .field input[type="text"],
+    .field input[type="date"] {
+      min-height: 45px;
+      padding: 0 13px;
+    }
+
+    .field textarea {
+      min-height: 122px;
+      padding: 12px 13px;
+      line-height: 1.65;
+      resize: vertical;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      border-color: color-mix(in srgb, var(--accent) 72%, white);
+      background: rgba(255,255,255,0.08);
+    }
+
+    .theme-row {
+      display: flex;
+      gap: 9px;
+    }
+
+    .theme-choice {
+      display: flex;
+      min-height: 42px;
+      flex: 1;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.04);
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .theme-choice::before {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--swatch);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--swatch) 18%, transparent);
+      content: "";
+    }
+
+    .theme-choice[aria-pressed="true"] {
+      border-color: color-mix(in srgb, var(--accent) 76%, white);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+
+    .upload-box {
+      display: grid;
+      gap: 9px;
+      padding: 15px;
+      border: 1px dashed rgba(255,255,255,0.18);
+      border-radius: 13px;
+      background: rgba(255,255,255,0.035);
+    }
+
+    .upload-box input[type="file"] {
+      width: 100%;
+      color: rgba(255,255,255,0.58);
+      font-size: 11px;
+    }
+
+    .upload-box input::file-selector-button {
+      margin-right: 10px;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #180b10;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .drawer-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 23px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .drawer-actions button {
+      flex: 1;
+    }
+
+    .export-button {
+      width: 100%;
+      min-height: 44px;
+      margin-top: 10px;
+      border: 1px solid rgba(244,200,115,0.32);
+      border-radius: 12px;
+      background: rgba(244,200,115,0.08);
+      color: #f4c873;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .export-help {
+      margin: 8px 2px 0;
+      color: rgba(255,255,255,0.35);
+      font-size: 9px;
+      line-height: 1.55;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      z-index: 80;
+      padding: 11px 17px;
+      border: 1px solid rgba(255,255,255,0.13);
+      border-radius: 999px;
+      background: rgba(20,17,29,0.94);
+      color: var(--ink);
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 12px);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 720px) {
+      .brand span:last-child {
+        display: none;
+      }
+
+      .topbar {
+        padding: 14px 16px;
+      }
+
+      .soft-button .button-label {
+        display: none;
+      }
+
+      .main {
+        padding-top: 76px;
+      }
+
+      .stage {
+        height: 460px;
+        margin-top: 6px;
+      }
+
+      .floating-note {
+        top: 1%;
+      }
+
+      .envelope-wrap {
+        top: 51%;
+        width: min(360px, 88vw);
+      }
+
+      .photo-card {
+        width: 104px;
+        padding: 5px 5px 24px;
+      }
+
+      .photo-card.polaroid-a {
+        --photo-x: 15%;
+        --photo-y: 22%;
+      }
+
+      .photo-card.polaroid-b {
+        --photo-x: 79%;
+        --photo-y: 20%;
+      }
+
+      .photo-card.polaroid-c {
+        --photo-x: 78%;
+        --photo-y: 82%;
+      }
+
+      .photo-card.polaroid-d {
+        --photo-x: 18%;
+        --photo-y: 57%;
+        width: 92px;
+      }
+
+      .photo-card.polaroid-e {
+        --photo-x: 82%;
+        --photo-y: 57%;
+        width: 88px;
+      }
+
+      .is-open .photo-card.polaroid-a {
+        transform: translate(calc(-50% + var(--mx)*0.35), -50%) rotate(-10deg) scale(0.86);
+      }
+
+      .is-open .photo-card.polaroid-b {
+        transform: translate(calc(-50% + var(--mx)*0.35), -50%) rotate(9deg) scale(0.84);
+      }
+
+      .is-open .photo-card.polaroid-c {
+        transform: translate(calc(-50% + var(--mx)*0.3), -50%) rotate(6deg) scale(0.76);
+      }
+
+      .is-open .photo-card.polaroid-d {
+        transform: translate(calc(-50% + var(--mx)*0.3), -50%) rotate(-5deg) scale(0.82);
+      }
+
+      .is-open .photo-card.polaroid-e {
+        transform: translate(calc(-50% + var(--mx)*0.3), -50%) rotate(7deg) scale(0.8);
+      }
+
+      .letter {
+        left: 46%;
+        width: min(286px, 74vw);
+        min-height: 208px;
+        padding: 24px 18px;
+      }
+
+      .is-open .letter {
+        transform: translate(calc(-50% + var(--mx)*0.2), -65%) rotate(-1deg);
+      }
+
+      .ticket {
+        top: 79%;
+        left: 28%;
+        width: 196px;
+        min-height: 78px;
+        grid-template-columns: 1fr 55px;
+        transform: translate(-50%, -50%) rotate(-7deg) scale(0.72);
+      }
+
+      .is-open .ticket {
+        transform: translate(-50%, -50%) rotate(-7deg) scale(0.82);
+      }
+
+      .ticket-main,
+      .ticket-stub {
+        padding: 10px;
+      }
+
+      .ticket-title {
+        font-size: 15px;
+      }
+
+      .sticky-note {
+        top: 57%;
+        left: 84%;
+        width: 106px;
+        min-height: 102px;
+        padding: 23px 13px 13px;
+      }
+
+      .sticky-note p {
+        font-size: 11.5px;
+      }
+
+      .sticker-slot-a {
+        top: 2%;
+        left: 1%;
+        --sticker-size: 52px;
+      }
+
+      .sticker-slot-b {
+        top: 2%;
+        right: 1%;
+        --sticker-size: 58px;
+      }
+
+      .sticker-slot-c {
+        bottom: 0;
+        left: 50%;
+        --sticker-size: 44px;
+      }
+
+      .is-open.is-stacked .photo-card:not(.is-pulled).polaroid-a {
+        top: 31%;
+        left: 24%;
+        transform: translate(-50%, -50%) rotate(-9deg) scale(0.82);
+      }
+
+      .is-open.is-stacked .photo-card:not(.is-pulled).polaroid-b {
+        top: 29%;
+        left: 76%;
+        transform: translate(-50%, -50%) rotate(9deg) scale(0.8);
+      }
+
+      .is-open.is-stacked .photo-card:not(.is-pulled).polaroid-c {
+        top: 72%;
+        left: 76%;
+        transform: translate(-50%, -50%) rotate(5deg) scale(0.72);
+      }
+
+      .is-open.is-stacked .photo-card:not(.is-pulled).polaroid-d {
+        top: 47%;
+        left: 21%;
+        transform: translate(-50%, -50%) rotate(4deg) scale(0.7);
+      }
+
+      .is-open.is-stacked .photo-card:not(.is-pulled).polaroid-e {
+        top: 47%;
+        left: 79%;
+        transform: translate(-50%, -50%) rotate(-4deg) scale(0.68);
+      }
+
+      .is-open.is-stacked .ticket:not(.is-pulled) {
+        top: 73%;
+        left: 27%;
+        transform: translate(-50%, -50%) rotate(-6deg) scale(0.84);
+      }
+
+      .is-open.is-stacked .letter:not(.is-pulled) {
+        top: 47%;
+        left: 46%;
+        transform: translate(-50%, -50%) rotate(-1deg) scale(0.98);
+      }
+
+      .is-open.is-stacked .sticky-note:not(.is-pulled) {
+        top: 53%;
+        left: 81%;
+        transform: translate(-50%, -50%) rotate(6deg) scale(0.9);
+      }
+
+      .is-open.is-stacked article.photo-card.is-focused[data-item] {
+        transform: translate(-50%, -50%) rotate(-2deg) scale(1.12);
+      }
+
+      .is-open.is-stacked article.letter.is-focused[data-item] {
+        transform: translate(-50%, -50%) rotate(0.6deg) scale(1.02);
+      }
+
+      .is-open.is-stacked article.ticket.is-focused[data-item] {
+        transform: translate(-50%, -50%) rotate(-2deg) scale(1.06);
+      }
+
+      .is-open.is-stacked article.sticky-note.is-focused[data-item] {
+        transform: translate(-50%, -50%) rotate(-2deg) scale(1.12);
+      }
+
+      .controls {
+        margin-top: -30px;
+      }
+
+      .footer {
+        display: none;
+      }
+
+      .drawer {
+        top: 8px;
+        right: 8px;
+        bottom: 8px;
+        width: calc(100vw - 16px);
+        padding: 22px;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .intro {
+        width: 94vw;
+      }
+
+      h1 {
+        font-size: clamp(39px, 12.5vw, 55px);
+      }
+
+      .subtitle {
+        margin-top: 13px;
+      }
+
+      .stage {
+        height: 420px;
+      }
+
+      .letter {
+        padding: 25px 22px;
+      }
+
+      .letter-title {
+        font-size: 27px;
+      }
+
+      .letter-message {
+        font-size: 14px;
+      }
+
+      .controls {
+        width: 100%;
+      }
+
+      .primary-button,
+      .ghost-button {
+        min-height: 47px;
+        padding: 0 18px;
+        font-size: 13px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body data-theme="midnight">
+  <div class="sparkle-sky" id="sparkleSky" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="brand" aria-label="Little Moments">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span>Little Moments</span>
+      <span>Birthday Edition</span>
+    </div>
+    <div class="top-actions">
+      <button class="soft-button music-button" id="musicButton" type="button" aria-label="关闭背景音乐" aria-pressed="true">
+        <span class="music-icon" aria-hidden="true">♪</span>
+        <span class="button-label">音乐</span>
+      </button>
+      <button class="soft-button" id="settingsButton" type="button" aria-label="制作并分享生日网页">
+        <span aria-hidden="true">⚙</span>
+        <span class="button-label">制作 / 分享</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="intro" aria-labelledby="pageTitle">
+      <p class="eyebrow">A little letter for you</p>
+      <h1 id="pageTitle">给 <em id="heroName">你</em> 的<br>生日小信封</h1>
+      <p class="subtitle" id="heroSubtitle">有些祝福，值得慢慢打开。</p>
+    </section>
+
+    <section class="stage" id="stage" aria-label="可交互的生日信封">
+      <div class="halo" aria-hidden="true"></div>
+      <p class="floating-note" aria-hidden="true">open when it feels right…</p>
+
+      <article class="photo-card polaroid-a keepsake" data-item="photo1" role="button" tabindex="-1" aria-label="抽出拍立得照片 1">
+        <div class="photo-visual">
+          <img alt="上传的照片 1">
+          <span class="photo-placeholder">25</span>
+        </div>
+        <p class="photo-caption" data-caption-index="0">今天也有好好长大</p>
+      </article>
+      <article class="photo-card polaroid-b keepsake" data-item="photo2" role="button" tabindex="-1" aria-label="抽出拍立得照片 2">
+        <div class="photo-visual">
+          <img alt="上传的照片 2">
+          <span class="photo-placeholder">YOU</span>
+        </div>
+        <p class="photo-caption" data-caption-index="1">被喜欢的小小瞬间</p>
+      </article>
+      <article class="photo-card polaroid-c keepsake" data-item="photo3" role="button" tabindex="-1" aria-label="抽出拍立得照片 3">
+        <div class="photo-visual">
+          <img alt="上传的照片 3">
+          <span class="photo-placeholder">✦</span>
+        </div>
+        <p class="photo-caption" data-caption-index="2">下一站也要开心</p>
+      </article>
+      <article class="photo-card polaroid-d keepsake item-off" data-item="photo4" role="button" tabindex="-1" aria-label="查看拍立得照片 4">
+        <div class="photo-visual">
+          <img alt="上传的照片 4">
+          <span class="photo-placeholder">04</span>
+        </div>
+        <p class="photo-caption" data-caption-index="3">第四个小瞬间</p>
+      </article>
+      <article class="photo-card polaroid-e keepsake item-off" data-item="photo5" role="button" tabindex="-1" aria-label="查看拍立得照片 5">
+        <div class="photo-visual">
+          <img alt="上传的照片 5">
+          <span class="photo-placeholder">05</span>
+        </div>
+        <p class="photo-caption" data-caption-index="4">最后一张也很珍贵</p>
+      </article>
+
+      <article class="letter keepsake" data-item="letter" role="button" tabindex="-1" aria-label="抽出生日信纸" aria-live="polite">
+        <p class="letter-kicker">Happy birthday</p>
+        <h2 class="letter-title" id="letterTitle">生日快乐，你</h2>
+        <p class="letter-message" id="letterMessage">愿你新的一岁，仍然被喜欢的事、真诚的人和不期而遇的小幸运包围。</p>
+        <div class="letter-footer">
+          <span class="signature" id="signature">来自最想见你的人</span>
+          <time class="letter-date" id="letterDate">2026 · 12 · 11</time>
+        </div>
+      </article>
+
+      <article class="ticket keepsake" data-item="ticket" role="button" tabindex="-1" aria-label="抽出生日票根">
+        <div class="ticket-main">
+          <span class="ticket-kicker">Admit one · birthday edition</span>
+          <strong class="ticket-title" id="ticketTitle">ONE DAY, ONE MEMORY</strong>
+          <p class="ticket-subtitle" id="ticketSubtitle">A little night to remember</p>
+        </div>
+        <div class="ticket-stub">
+          <span class="ticket-date" id="ticketDate">12.11</span>
+          <span class="ticket-no" id="ticketNo">NO.025</span>
+        </div>
+      </article>
+
+      <article class="sticky-note keepsake" data-item="note" role="button" tabindex="-1" aria-label="抽出手写便利贴">
+        <p id="noteText">把今天存进回忆里。\n以后也要常开心。</p>
+        <span class="tiny-signature" id="noteSignature">— 写给你</span>
+      </article>
+
+      <div class="sticker-set keepsake" data-item="stickers" aria-hidden="true">
+        <img class="sticker-slot sticker-slot-a" data-sticker-image="0" alt="自定义贴纸 1">
+        <img class="sticker-slot sticker-slot-b" data-sticker-image="1" alt="自定义贴纸 2">
+        <img class="sticker-slot sticker-slot-c" data-sticker-image="2" alt="自定义贴纸 3">
+      </div>
+
+      <div class="envelope-wrap">
+        <button class="envelope-hit" id="envelopeButton" type="button" aria-label="打开生日信封">
+          <span class="envelope-body"></span>
+          <span class="flap"></span>
+          <span class="seal" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button class="primary-button" id="mainButton" type="button">
+        <span id="mainButtonText">打开信封</span>
+        <span aria-hidden="true">↗</span>
+      </button>
+      <button class="ghost-button" id="replayButton" type="button">
+        <span aria-hidden="true">↺</span>
+        再看一次
+      </button>
+    </div>
+    <p class="tip" id="tip">轻点火漆印，也可以打开这封信</p>
+    <footer class="footer">Made with little moments and a lot of light</footer>
+  </main>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+  <aside class="drawer" id="settingsDrawer" aria-labelledby="settingsTitle" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <p class="drawer-kicker">No code needed</p>
+        <h2 id="settingsTitle">制作这封信</h2>
+      </div>
+      <button class="icon-button" id="closeSettings" type="button" aria-label="关闭设置">✕</button>
+    </div>
+
+    <div class="form-grid">
+      <details class="editor-section" open>
+        <summary>信封里放什么</summary>
+        <div class="editor-section-body">
+          <div class="item-toggle-grid">
+            <label class="toggle-row"><input type="checkbox" data-item-toggle="letter">生日信纸</label>
+            <label class="toggle-row"><input type="checkbox" data-item-toggle="ticket">演唱会票根</label>
+            <label class="toggle-row"><input type="checkbox" data-item-toggle="photo1">拍立得 1</label>
+            <label class="toggle-row"><input type="checkbox" data-item-toggle="photo2">拍立得 2</label>
+            <label class="toggle-row"><input type="checkbox" data-item-toggle="photo3">拍立得 3</label>
+            <label class="toggle-row"><input type="checkbox" data-item-toggle="photo4">拍立得 4（可选）</label>
+            <label class="toggle-row"><input type="checkbox" data-item-toggle="photo5">拍立得 5（可选）</label>
+            <label class="toggle-row"><input type="checkbox" data-item-toggle="note">手写便利贴</label>
+            <label class="toggle-row"><input type="checkbox" data-item-toggle="stickers">自定义贴纸</label>
+          </div>
+        </div>
+      </details>
+
+      <details class="editor-section" open>
+        <summary>标题和祝福文字</summary>
+        <div class="editor-section-body">
+          <div class="field">
+            <label for="recipientInput">收件人</label>
+            <input id="recipientInput" type="text" maxlength="18" autocomplete="off">
+          </div>
+
+          <div class="field">
+            <label for="subtitleInput">标题下方的一句话</label>
+            <input id="subtitleInput" type="text" maxlength="48" autocomplete="off">
+          </div>
+
+          <div class="field">
+            <label for="messageInput">想对 TA 说的话</label>
+            <textarea id="messageInput" maxlength="220"></textarea>
+            <small>支持换行，建议控制在 80 字以内，手机画面会更舒展。</small>
+          </div>
+
+          <div class="field">
+            <label for="signatureInput">落款</label>
+            <input id="signatureInput" type="text" maxlength="30" autocomplete="off">
+          </div>
+
+          <div class="field">
+            <label for="dateInput">日期</label>
+            <input id="dateInput" type="date">
+          </div>
+        </div>
+      </details>
+
+      <details class="editor-section">
+        <summary>五张拍立得</summary>
+        <div class="editor-section-body">
+          <div class="upload-slot">
+            <div class="upload-slot-head"><span>拍立得 1</span><button class="mini-remove" type="button" data-remove-photo="0">移除</button></div>
+            <input type="file" accept="image/*" data-photo-input="0">
+            <input type="text" maxlength="28" data-caption-input="0" aria-label="拍立得 1 文字">
+          </div>
+          <div class="upload-slot">
+            <div class="upload-slot-head"><span>拍立得 2</span><button class="mini-remove" type="button" data-remove-photo="1">移除</button></div>
+            <input type="file" accept="image/*" data-photo-input="1">
+            <input type="text" maxlength="28" data-caption-input="1" aria-label="拍立得 2 文字">
+          </div>
+          <div class="upload-slot">
+            <div class="upload-slot-head"><span>拍立得 3</span><button class="mini-remove" type="button" data-remove-photo="2">移除</button></div>
+            <input type="file" accept="image/*" data-photo-input="2">
+            <input type="text" maxlength="28" data-caption-input="2" aria-label="拍立得 3 文字">
+          </div>
+          <div class="upload-slot">
+            <div class="upload-slot-head"><span>拍立得 4（可选）</span><button class="mini-remove" type="button" data-remove-photo="3">移除</button></div>
+            <input type="file" accept="image/*" data-photo-input="3">
+            <input type="text" maxlength="28" data-caption-input="3" aria-label="拍立得 4 文字">
+          </div>
+          <div class="upload-slot">
+            <div class="upload-slot-head"><span>拍立得 5（可选）</span><button class="mini-remove" type="button" data-remove-photo="4">移除</button></div>
+            <input type="file" accept="image/*" data-photo-input="4">
+            <input type="text" maxlength="28" data-caption-input="4" aria-label="拍立得 5 文字">
+          </div>
+          <small>照片只在你的浏览器中处理，不会上传到服务器。</small>
+        </div>
+      </details>
+
+      <details class="editor-section">
+        <summary>三张自定义贴纸</summary>
+        <div class="editor-section-body">
+          <div class="upload-slot">
+            <div class="upload-slot-head"><span>贴纸位置 A</span><button class="mini-remove" type="button" data-remove-sticker="0">移除</button></div>
+            <input type="file" accept="image/*" data-sticker-input="0">
+          </div>
+          <div class="upload-slot">
+            <div class="upload-slot-head"><span>贴纸位置 B</span><button class="mini-remove" type="button" data-remove-sticker="1">移除</button></div>
+            <input type="file" accept="image/*" data-sticker-input="1">
+          </div>
+          <div class="upload-slot">
+            <div class="upload-slot-head"><span>贴纸位置 C</span><button class="mini-remove" type="button" data-remove-sticker="2">移除</button></div>
+            <input type="file" accept="image/*" data-sticker-input="2">
+          </div>
+          <small>建议上传背景透明的 PNG 贴纸。每个位置固定，不能拖动，避免手机上排版错乱。</small>
+        </div>
+      </details>
+
+      <details class="editor-section">
+        <summary>票根和便利贴</summary>
+        <div class="editor-section-body">
+          <div class="field">
+            <label for="ticketTitleInput">票根主标题</label>
+            <input id="ticketTitleInput" type="text" maxlength="28" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="ticketSubtitleInput">票根副标题</label>
+            <input id="ticketSubtitleInput" type="text" maxlength="42" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="ticketDateInput">票根日期</label>
+            <input id="ticketDateInput" type="text" maxlength="12" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="noteInput">便利贴文字</label>
+            <textarea id="noteInput" maxlength="90"></textarea>
+          </div>
+          <div class="field">
+            <label for="noteSignatureInput">便利贴落款</label>
+            <input id="noteSignatureInput" type="text" maxlength="20" autocomplete="off">
+          </div>
+        </div>
+      </details>
+
+      <details class="editor-section">
+        <summary>背景氛围</summary>
+        <div class="editor-section-body">
+          <div class="theme-row" role="group" aria-label="选择背景氛围">
+            <button class="theme-choice" type="button" data-theme-choice="midnight" style="--swatch:#ff5f74">午夜</button>
+            <button class="theme-choice" type="button" data-theme-choice="rose" style="--swatch:#ff8092">玫瑰</button>
+            <button class="theme-choice" type="button" data-theme-choice="sage" style="--swatch:#87b69c">苔绿</button>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="drawer-actions">
+      <button class="ghost-button" id="clearPhotos" type="button">清空照片</button>
+      <button class="primary-button" id="saveSettings" type="button">完成并预览</button>
+    </div>
+    <button class="export-button" id="exportPage" type="button">导出发送给朋友</button>
+    <p class="export-help">导出的文件会带上当前文字和照片，可以直接发给朋友或上传到网页托管平台。</p>
+  </aside>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "birthday-envelope-v3";
+      const defaultDate = new Date().toISOString().slice(0, 10);
+      const defaults = {
+        recipient: "你",
+        subtitle: "有些祝福，值得慢慢打开。",
+        message: "愿你新的一岁，仍然被喜欢的事、真诚的人和不期而遇的小幸运包围。",
+        signature: "来自最想见你的人",
+        date: defaultDate,
+        theme: "midnight",
+        photos: [null, null, null, null, null],
+        stickers: [null, null, null],
+        photoCaptions: [
+          "今天也有好好长大",
+          "被喜欢的小小瞬间",
+          "下一站也要开心",
+          "第四个小瞬间",
+          "最后一张也很珍贵"
+        ],
+        ticketTitle: "ONE DAY, ONE MEMORY",
+        ticketSubtitle: "A little night to remember",
+        ticketDate: "12.11",
+        noteText: "把今天存进回忆里。\n以后也要常开心。",
+        noteSignature: "— 写给你",
+        items: {
+          letter: true,
+          ticket: true,
+          photo1: true,
+          photo2: true,
+          photo3: true,
+          photo4: false,
+          photo5: false,
+          note: true,
+          stickers: true
+        }
+      };
+
+      const stage = document.querySelector("#stage");
+      const body = document.body;
+      const recipientInput = document.querySelector("#recipientInput");
+      const subtitleInput = document.querySelector("#subtitleInput");
+      const messageInput = document.querySelector("#messageInput");
+      const signatureInput = document.querySelector("#signatureInput");
+      const dateInput = document.querySelector("#dateInput");
+      const ticketTitleInput = document.querySelector("#ticketTitleInput");
+      const ticketSubtitleInput = document.querySelector("#ticketSubtitleInput");
+      const ticketDateInput = document.querySelector("#ticketDateInput");
+      const noteInput = document.querySelector("#noteInput");
+      const noteSignatureInput = document.querySelector("#noteSignatureInput");
+      const drawer = document.querySelector("#settingsDrawer");
+      const backdrop = document.querySelector("#drawerBackdrop");
+      const toast = document.querySelector("#toast");
+      const mainButton = document.querySelector("#mainButton");
+      const mainButtonText = document.querySelector("#mainButtonText");
+      const tip = document.querySelector("#tip");
+      const sparkleSky = document.querySelector("#sparkleSky");
+      const musicButton = document.querySelector("#musicButton");
+      const photoCards = [...document.querySelectorAll(".photo-card")];
+      const photoInputs = [...document.querySelectorAll("[data-photo-input]")];
+      const captionInputs = [...document.querySelectorAll("[data-caption-input]")];
+      const stickerInputs = [...document.querySelectorAll("[data-sticker-input]")];
+      const stickerImages = [...document.querySelectorAll("[data-sticker-image]")];
+      const itemToggles = [...document.querySelectorAll("[data-item-toggle]")];
+      const keepsakes = [...document.querySelectorAll(".keepsake[data-item]")];
+      const revealKeepsakes = [...document.querySelectorAll('.keepsake[data-item]:not([data-item="stickers"])')];
+      const itemLabels = {
+        photo1: "拍立得照片 1",
+        photo2: "拍立得照片 2",
+        photo3: "拍立得照片 3",
+        photo4: "拍立得照片 4",
+        photo5: "拍立得照片 5",
+        letter: "生日信纸",
+        ticket: "生日票根",
+        note: "手写便利贴"
+      };
+      const revealOrder = ["letter", "photo1", "ticket", "note", "photo2", "photo3", "photo4", "photo5"];
+      const textInputs = [
+        recipientInput,
+        subtitleInput,
+        messageInput,
+        signatureInput,
+        ticketTitleInput,
+        ticketSubtitleInput,
+        ticketDateInput,
+        noteInput,
+        noteSignatureInput
+      ];
+      let state = loadState();
+      let toastTimer;
+      let audioContext = null;
+      let musicMaster = null;
+      let musicTimer = null;
+      let musicWanted = true;
+      let musicPlaying = false;
+
+      function normalizeState(stored) {
+        if (!stored) return structuredClone(defaults);
+        return {
+          ...defaults,
+          ...stored,
+          photos: Array.from({ length: 5 }, (_, index) => stored.photos?.[index] || null),
+          stickers: Array.from({ length: 3 }, (_, index) => stored.stickers?.[index] || null),
+          photoCaptions: Array.from(
+            { length: 5 },
+            (_, index) => stored.photoCaptions?.[index] || defaults.photoCaptions[index]
+          ),
+          items: { ...defaults.items, ...(stored.items || {}) }
+        };
+      }
+
+      function loadState() {
+        if (window.__BIRTHDAY_DATA__) return normalizeState(window.__BIRTHDAY_DATA__);
+        try {
+          return normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+        } catch {
+          return structuredClone(defaults);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          showToast("照片较大，当前设置未能永久保存");
+        }
+      }
+
+      function formatDate(value) {
+        if (!value) return "";
+        const parts = value.split("-");
+        if (parts.length !== 3) return value;
+        return parts.join(" · ");
+      }
+
+      function render() {
+        const name = state.recipient.trim() || "你";
+        document.querySelector("#heroName").textContent = name;
+        document.querySelector("#letterTitle").textContent = `生日快乐，${name}`;
+        document.querySelector("#heroSubtitle").textContent = state.subtitle || defaults.subtitle;
+        document.querySelector("#letterMessage").textContent = state.message || defaults.message;
+        document.querySelector("#signature").textContent = state.signature || defaults.signature;
+        document.querySelector("#letterDate").textContent = formatDate(state.date) || formatDate(defaultDate);
+        document.querySelector("#ticketTitle").textContent = state.ticketTitle || defaults.ticketTitle;
+        document.querySelector("#ticketSubtitle").textContent = state.ticketSubtitle || defaults.ticketSubtitle;
+        document.querySelector("#ticketDate").textContent = state.ticketDate || defaults.ticketDate;
+        document.querySelector("#noteText").textContent = state.noteText || defaults.noteText;
+        document.querySelector("#noteSignature").textContent = state.noteSignature || defaults.noteSignature;
+        body.dataset.theme = state.theme;
+
+        photoCards.forEach((card, index) => {
+          const image = card.querySelector("img");
+          const src = state.photos[index];
+          card.querySelector("[data-caption-index]").textContent =
+            state.photoCaptions[index] || defaults.photoCaptions[index];
+          if (src) {
+            image.src = src;
+            card.classList.add("has-photo");
+          } else {
+            image.removeAttribute("src");
+            card.classList.remove("has-photo");
+          }
+        });
+
+        stickerImages.forEach((image, index) => {
+          const src = state.stickers[index];
+          if (src) {
+            image.src = src;
+            image.classList.add("has-sticker");
+          } else {
+            image.removeAttribute("src");
+            image.classList.remove("has-sticker");
+          }
+        });
+
+        keepsakes.forEach((item) => {
+          const hidden = state.items[item.dataset.item] === false;
+          item.classList.toggle("item-off", hidden);
+          if (hidden) item.classList.remove("is-focused", "is-pulled");
+        });
+
+        itemToggles.forEach((input) => {
+          input.checked = state.items[input.dataset.itemToggle] !== false;
+        });
+        syncStackAccess();
+
+        document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.themeChoice === state.theme));
+        });
+      }
+
+      function syncForm() {
+        recipientInput.value = state.recipient;
+        subtitleInput.value = state.subtitle;
+        messageInput.value = state.message;
+        signatureInput.value = state.signature;
+        dateInput.value = state.date;
+        ticketTitleInput.value = state.ticketTitle;
+        ticketSubtitleInput.value = state.ticketSubtitle;
+        ticketDateInput.value = state.ticketDate;
+        noteInput.value = state.noteText;
+        noteSignatureInput.value = state.noteSignature;
+        captionInputs.forEach((input, index) => {
+          input.value = state.photoCaptions[index] || defaults.photoCaptions[index];
+        });
+        itemToggles.forEach((input) => {
+          input.checked = state.items[input.dataset.itemToggle] !== false;
+        });
+      }
+
+      function syncStackAccess() {
+        revealKeepsakes.forEach((item) => {
+          const canInteract =
+            stage.classList.contains("is-open") &&
+            stage.classList.contains("is-stacked") &&
+            state.items[item.dataset.item] !== false &&
+            !item.classList.contains("is-pulled");
+          const name = itemLabels[item.dataset.item];
+          item.tabIndex = canInteract ? 0 : -1;
+          item.setAttribute("aria-disabled", String(!canInteract));
+          item.setAttribute(
+            "aria-label",
+            item.classList.contains("is-pulled")
+              ? `已放回${name}`
+              : item.classList.contains("is-focused")
+                ? `放回${name}`
+                : `查看${name}`
+          );
+        });
+      }
+
+      function updatePullProgress() {
+        const activeItems = revealKeepsakes.filter((item) => state.items[item.dataset.item] !== false);
+        const pulledItems = activeItems.filter((item) => item.classList.contains("is-pulled"));
+        const focusedItem = activeItems.find((item) => item.classList.contains("is-focused"));
+        if (!activeItems.length) {
+          stage.classList.remove("is-inspecting");
+          mainButton.hidden = false;
+          tip.textContent = "信封里还空着，可以点右上角“设置内容”放入照片和文字";
+          return;
+        }
+        if (pulledItems.length === activeItems.length) {
+          stage.classList.remove("is-stacked", "is-inspecting");
+          stage.classList.add("is-all-revealed");
+          mainButtonText.textContent = "已经全部打开啦";
+          tip.textContent = "这一小叠回忆，已经完整地铺在你面前";
+        } else if (focusedItem) {
+          stage.classList.add("is-inspecting");
+          mainButton.hidden = false;
+          mainButtonText.textContent = "放回摊开";
+          tip.textContent = `正在查看「${itemLabels[focusedItem.dataset.item]}」，再点一下放回原位`;
+        } else {
+          stage.classList.remove("is-inspecting");
+          mainButton.hidden = false;
+          mainButtonText.textContent = "查看下一张";
+          tip.textContent = `点击纸片，先拿近看看；再点一下放回原位（${pulledItems.length} / ${activeItems.length}）`;
+        }
+        syncStackAccess();
+      }
+
+      function revealKeepsake(item) {
+        if (
+          !stage.classList.contains("is-open") ||
+          !stage.classList.contains("is-stacked") ||
+          state.items[item.dataset.item] === false ||
+          item.classList.contains("is-pulled")
+        ) {
+          return;
+        }
+
+        if (item.classList.contains("is-focused")) {
+          item.classList.remove("is-focused");
+          item.classList.add("is-pulled");
+          updatePullProgress();
+          return;
+        }
+
+        revealKeepsakes.forEach((other) => {
+          if (other !== item) other.classList.remove("is-focused");
+        });
+        item.classList.add("is-focused");
+        stage.classList.add("is-inspecting");
+        updatePullProgress();
+      }
+
+      function openEnvelope() {
+        if (stage.classList.contains("is-open")) return;
+        revealKeepsakes.forEach((item) => {
+          item.classList.remove("is-pulled", "is-focused");
+          item.tabIndex = -1;
+        });
+        stage.classList.remove("is-all-revealed", "is-inspecting");
+        stage.classList.add("is-stacked", "is-open");
+        mainButton.hidden = false;
+        mainButtonText.textContent = "查看下一张";
+        updatePullProgress();
+        burstSparks();
+      }
+
+      function replayEnvelope() {
+        stage.classList.remove("is-open", "is-stacked", "is-all-revealed", "is-inspecting");
+        revealKeepsakes.forEach((item) => {
+          item.classList.remove("is-pulled", "is-focused");
+          item.tabIndex = -1;
+        });
+        mainButtonText.textContent = "打开信封";
+        mainButton.hidden = false;
+        tip.textContent = "轻点火漆印，也可以打开这封信";
+        syncStackAccess();
+      }
+
+      function burstSparks() {
+        const origin = stage.querySelector(".seal");
+        if (!origin) return;
+        const rect = origin.getBoundingClientRect();
+        const stageRect = stage.getBoundingClientRect();
+        const x = rect.left + rect.width / 2 - stageRect.left;
+        const y = rect.top + rect.height / 2 - stageRect.top;
+
+        for (let index = 0; index < 34; index += 1) {
+          const spark = document.createElement("i");
+          const angle = (Math.PI * 2 * index) / 34 + Math.random() * 0.32;
+          const distance = 55 + Math.random() * 190;
+          spark.className = "spark";
+          spark.style.left = `${x}px`;
+          spark.style.top = `${y}px`;
+          spark.style.setProperty("--dx", `${Math.cos(angle) * distance}px`);
+          spark.style.setProperty("--dy", `${Math.sin(angle) * distance + 45}px`);
+          spark.style.setProperty("--rot", `${Math.random() * 520}deg`);
+          spark.style.animationDelay = `${Math.random() * 160}ms`;
+          spark.style.background = index % 4 === 0 ? "var(--accent)" : index % 3 === 0 ? "#fff5d8" : "var(--gold)";
+          stage.appendChild(spark);
+          window.setTimeout(() => spark.remove(), 1900);
+        }
+      }
+
+      function spawnDissolveParticles() {
+        const sources = [
+          { element: document.querySelector(".topbar"), count: 30 },
+          { element: document.querySelector(".intro"), count: 70 },
+          { element: stage, count: 120 },
+          { element: document.querySelector(".controls"), count: 28 },
+          { element: tip, count: 24 }
+        ];
+        const colors = ["#ff7088", "#ffd36f", "#8ecbff", "#c2a1ff", "#9de2c1", "#fff4dc"];
+
+        sources.forEach(({ element, count }, sourceIndex) => {
+          if (!element) return;
+          const rect = element.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          for (let index = 0; index < count; index += 1) {
+            const particle = document.createElement("i");
+            const x = rect.left + Math.random() * rect.width;
+            const y = rect.top + Math.random() * rect.height;
+            const driftX = (Math.random() - 0.5) * 280;
+            const driftY = -70 - Math.random() * 260;
+            particle.className = "dissolve-particle";
+            particle.style.left = `${x}px`;
+            particle.style.top = `${y}px`;
+            particle.style.setProperty("--particle-size", `${1.5 + Math.random() * 4}px`);
+            particle.style.setProperty("--particle-color", colors[(index + sourceIndex) % colors.length]);
+            particle.style.setProperty("--particle-dx", `${driftX}px`);
+            particle.style.setProperty("--particle-dy", `${driftY}px`);
+            particle.style.setProperty("--particle-delay", `${Math.random() * 280}ms`);
+            particle.style.setProperty("--particle-duration", `${1050 + Math.random() * 900}ms`);
+            document.body.appendChild(particle);
+            window.setTimeout(() => particle.remove(), 2300);
+          }
+        });
+      }
+
+      function beginFinale() {
+        if (finaleStarted || !stage.classList.contains("is-all-revealed")) return;
+        finaleStarted = true;
+        closeDrawer();
+        stage.classList.remove("is-inspecting");
+        stage.classList.add("is-closing");
+        mainButton.hidden = true;
+        sealAwayButton.hidden = true;
+        document.querySelector("#replayButton").hidden = true;
+        tip.textContent = "正在把散落的回忆，轻轻收回信封…";
+
+        window.setTimeout(() => {
+          spawnDissolveParticles();
+          body.classList.add("is-ending");
+          stage.classList.add("is-dissolving");
+        }, 920);
+
+        window.setTimeout(() => {
+          body.classList.add("is-finale");
+          finaleAnnouncement.textContent = "生日快乐";
+          startFireworks();
+        }, 2350);
+      }
+
+      function startFireworks() {
+        const context = finaleCanvas.getContext("2d");
+        if (!context) return;
+        let width = 0;
+        let height = 0;
+        let dpr = 1;
+        let textParticles = [];
+        const burstParticles = [];
+        const colors = ["#ff6d87", "#ffd06d", "#86c8ff", "#b89cff", "#8edfc0", "#ffe4de"];
+
+        function resize() {
+          dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+          width = window.innerWidth;
+          height = window.innerHeight;
+          finaleCanvas.width = Math.round(width * dpr);
+          finaleCanvas.height = Math.round(height * dpr);
+          context.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function sampleBirthdayText() {
+          const buffer = document.createElement("canvas");
+          buffer.width = Math.max(1, width);
+          buffer.height = Math.max(1, height);
+          const bufferContext = buffer.getContext("2d");
+          const fontSize = Math.min(width * 0.17, height * 0.27, 190);
+          bufferContext.clearRect(0, 0, width, height);
+          bufferContext.fillStyle = "#fff";
+          bufferContext.textAlign = "center";
+          bufferContext.textBaseline = "middle";
+          bufferContext.font = `900 ${fontSize}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+          bufferContext.fillText("生日快乐", width / 2, height * 0.48);
+
+          const image = bufferContext.getImageData(0, 0, width, height).data;
+          const points = [];
+          const step = width < 600 ? 4 : 6;
+          for (let y = 0; y < height; y += step) {
+            for (let x = 0; x < width; x += step) {
+              if (image[(y * width + x) * 4 + 3] > 140) {
+                points.push({ x, y });
+              }
+            }
+          }
+          if (points.length <= 1800) return points;
+          const stride = Math.ceil(points.length / 1800);
+          return points.filter((_, index) => index % stride === 0);
+        }
+
+        function createTextParticles(points) {
+          return points.map((point, index) => {
+            const centerX = width / 2 + (Math.random() - 0.5) * width * 0.64;
+            const centerY = height * (0.3 + Math.random() * 0.16);
+            return {
+              targetX: point.x,
+              targetY: point.y,
+              startX: centerX,
+              startY: centerY,
+              delay: 140 + Math.random() * 950,
+              duration: 1350 + Math.random() * 1150,
+              size: 0.7 + Math.random() * 1.65,
+              phase: Math.random() * Math.PI * 2,
+              color: colors[(Math.floor((point.x / width) * colors.length) + index) % colors.length]
+            };
+          });
+        }
+
+        function createBursts() {
+          for (let burst = 0; burst < 7; burst += 1) {
+            const centerX = width * (0.13 + Math.random() * 0.74);
+            const centerY = height * (0.17 + Math.random() * 0.28);
+            const cycleOffset = burst * 0.17;
+            for (let index = 0; index < 32; index += 1) {
+              burstParticles.push({
+                centerX,
+                centerY,
+                angle: Math.random() * Math.PI * 2,
+                distance: 62 + Math.random() * 120,
+                cycleOffset,
+                size: 0.7 + Math.random() * 1.5,
+                color: colors[(burst + index) % colors.length]
+              });
+            }
+          }
+        }
+
+        resize();
+        textParticles = createTextParticles(sampleBirthdayText());
+        createBursts();
+        const start = performance.now();
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let lastPaint = -Infinity;
+
+        function easeOutCubic(value) {
+          return 1 - Math.pow(1 - value, 3);
+        }
+
+        function frame(now) {
+          fireworksFrame = window.requestAnimationFrame(frame);
+          if (now - lastPaint < 32) return;
+          lastPaint = now;
+          context.clearRect(0, 0, width, height);
+          context.globalCompositeOperation = "lighter";
+          const elapsed = now - start;
+
+          burstParticles.forEach((particle) => {
+            const cycle = ((elapsed / 1550 + particle.cycleOffset) % 1 + 1) % 1;
+            const distance = particle.distance * easeOutCubic(cycle);
+            const x = particle.centerX + Math.cos(particle.angle) * distance;
+            const y = particle.centerY + Math.sin(particle.angle) * distance + cycle * cycle * 28;
+            const alpha = Math.sin(cycle * Math.PI) * 0.55;
+            if (alpha <= 0) return;
+            context.globalAlpha = alpha;
+            context.fillStyle = particle.color;
+            context.shadowColor = particle.color;
+            context.shadowBlur = 6;
+            context.beginPath();
+            context.arc(x, y, particle.size, 0, Math.PI * 2);
+            context.fill();
+          });
+
+          textParticles.forEach((particle) => {
+            const local = reduceMotion ? 1 : (elapsed - particle.delay) / particle.duration;
+            if (local < 0) return;
+            const progress = Math.min(1, local);
+            const eased = 1 - Math.pow(1 - progress, 4);
+            let x = particle.startX + (particle.targetX - particle.startX) * eased;
+            let y = particle.startY + (particle.targetY - particle.startY) * eased;
+            if (progress >= 1) {
+              x += Math.sin(elapsed / 720 + particle.phase) * 0.8;
+              y += Math.cos(elapsed / 820 + particle.phase) * 0.65;
+            }
+            const trailProgress = Math.max(0, progress - 0.045);
+            const trailEased = 1 - Math.pow(1 - trailProgress, 4);
+            const trailX = particle.startX + (particle.targetX - particle.startX) * trailEased;
+            const trailY = particle.startY + (particle.targetY - particle.startY) * trailEased;
+            const alpha = progress < 1 ? 0.72 : 0.72 + Math.sin(elapsed / 520 + particle.phase) * 0.2;
+
+            context.globalAlpha = Math.max(0, alpha);
+            context.strokeStyle = particle.color;
+            context.lineWidth = particle.size * 0.68;
+            context.shadowColor = particle.color;
+            context.shadowBlur = 5;
+            context.beginPath();
+            context.moveTo(trailX, trailY);
+            context.lineTo(x, y);
+            context.stroke();
+            context.fillStyle = particle.color;
+            context.beginPath();
+            context.arc(x, y, particle.size, 0, Math.PI * 2);
+            context.fill();
+          });
+
+          context.globalAlpha = 1;
+          context.shadowBlur = 0;
+          context.globalCompositeOperation = "source-over";
+        }
+
+        window.addEventListener("resize", () => {
+          window.cancelAnimationFrame(fireworksFrame);
+          resize();
+          textParticles = createTextParticles(sampleBirthdayText());
+          fireworksFrame = window.requestAnimationFrame(frame);
+        }, { passive: true });
+
+        fireworksFrame = window.requestAnimationFrame(frame);
+      }
+
+      function openDrawer() {
+        drawer.classList.add("drawer");
+        body.classList.add("drawer-open");
+        drawer.setAttribute("aria-hidden", "false");
+        backdrop.setAttribute("aria-hidden", "false");
+        syncForm();
+        window.setTimeout(() => recipientInput.focus(), 220);
+      }
+
+      function closeDrawer() {
+        body.classList.remove("drawer-open");
+        drawer.setAttribute("aria-hidden", "true");
+        backdrop.setAttribute("aria-hidden", "true");
+      }
+
+      function showToast(message) {
+        window.clearTimeout(toastTimer);
+        toast.textContent = message;
+        toast.classList.add("show");
+        toastTimer = window.setTimeout(() => toast.classList.remove("show"), 1800);
+      }
+
+      function createStarField() {
+        const colors = ["#ff6f86", "#ffd36c", "#83c9ff", "#bca3ff", "#8de0bd", "#fff2db"];
+        const fragment = document.createDocumentFragment();
+        for (let index = 0; index < 72; index += 1) {
+          const star = document.createElement("i");
+          const isCross = index % 3 === 0;
+          star.className = `twinkle-star${isCross ? " is-cross" : ""}`;
+          star.style.left = `${Math.random() * 100}%`;
+          star.style.top = `${Math.random() * 100}%`;
+          star.style.setProperty("--size", isCross ? `${7 + Math.random() * 6}px` : `${2.5 + Math.random() * 4}px`);
+          star.style.setProperty("--star-color", colors[index % colors.length]);
+          star.style.setProperty("--duration", `${2.4 + Math.random() * 4.2}s`);
+          star.style.setProperty("--delay", `${Math.random() * -6}s`);
+          fragment.appendChild(star);
+        }
+        sparkleSky.appendChild(fragment);
+      }
+
+      function noteFrequency(note) {
+        const match = /^([A-G])(#?)(-?\d)$/.exec(note);
+        if (!match) return 440;
+        const semitones = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+        const midi = (Number(match[3]) + 1) * 12 + semitones[match[1]] + (match[2] ? 1 : 0);
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      function playPianoNote(frequency, startTime, duration, volume = 0.12) {
+        if (!audioContext || !musicMaster) return;
+        const noteGain = audioContext.createGain();
+        noteGain.gain.setValueAtTime(0.0001, startTime);
+        noteGain.gain.exponentialRampToValueAtTime(volume, startTime + 0.014);
+        noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+        noteGain.connect(musicMaster);
+
+        [
+          { type: "sine", ratio: 1, gain: 1 },
+          { type: "triangle", ratio: 1, gain: 0.28, detune: -3 },
+          { type: "sine", ratio: 2, gain: 0.16 },
+          { type: "sine", ratio: 3, gain: 0.055 }
+        ].forEach((partial) => {
+          const oscillator = audioContext.createOscillator();
+          const partialGain = audioContext.createGain();
+          oscillator.type = partial.type;
+          oscillator.frequency.setValueAtTime(frequency * partial.ratio, startTime);
+          oscillator.detune.setValueAtTime(partial.detune || 0, startTime);
+          partialGain.gain.setValueAtTime(partial.gain, startTime);
+          oscillator.connect(partialGain).connect(noteGain);
+          oscillator.start(startTime);
+          oscillator.stop(startTime + duration + 0.05);
+        });
+      }
+
+      function scheduleBirthdayMusic() {
+        if (!audioContext || !musicWanted) return;
+        const melody = [
+          ["G4", 0.5], ["G4", 0.5], ["A4", 1], ["G4", 1], ["C5", 1], ["B4", 2],
+          ["G4", 0.5], ["G4", 0.5], ["A4", 1], ["G4", 1], ["D5", 1], ["C5", 2],
+          ["G4", 0.5], ["G4", 0.5], ["G5", 1], ["E5", 1], ["C5", 1], ["B4", 1], ["A4", 2],
+          ["F5", 0.5], ["F5", 0.5], ["E5", 1], ["C5", 1], ["D5", 1], ["C5", 2]
+        ];
+        const beat = 0.52;
+        const start = audioContext.currentTime + 0.09;
+        let cursor = start;
+        melody.forEach(([note, beats]) => {
+          const duration = Math.max(0.26, beats * beat * 1.65);
+          playPianoNote(noteFrequency(note), cursor, duration, 0.13);
+          cursor += beats * beat;
+        });
+
+        const phraseStarts = [0, 6.5, 13.5, 20.5];
+        [["C3", "E3", "G3"], ["G2", "B3", "D4"], ["F2", "A3", "C4"], ["C3", "E3", "G3"]]
+          .forEach((chord, phraseIndex) => {
+            chord.forEach((note, noteIndex) => {
+              playPianoNote(
+                noteFrequency(note),
+                start + (phraseStarts[phraseIndex] || 0) * beat + noteIndex * 0.018,
+                2.1,
+                0.026
+              );
+            });
+          });
+
+        musicButton.classList.add("is-playing");
+        musicButton.setAttribute("aria-pressed", "true");
+        musicButton.setAttribute("aria-label", "关闭背景音乐");
+        musicPlaying = true;
+        musicTimer = window.setTimeout(scheduleBirthdayMusic, Math.max(1200, (cursor - start + 1.1) * 1000));
+      }
+
+      function startMusic() {
+        if (!musicWanted) return;
+        try {
+          if (!audioContext) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+            audioContext = new AudioContextClass();
+            const compressor = audioContext.createDynamicsCompressor();
+            compressor.threshold.value = -20;
+            compressor.knee.value = 18;
+            compressor.ratio.value = 3;
+            musicMaster = audioContext.createGain();
+            musicMaster.gain.value = 0.34;
+            musicMaster.connect(compressor).connect(audioContext.destination);
+          }
+          const resume = audioContext.state === "suspended" ? audioContext.resume() : Promise.resolve();
+          resume.then(() => {
+            if (!musicWanted || musicTimer) return;
+            scheduleBirthdayMusic();
+          }).catch(() => {
+            musicPlaying = false;
+          });
+        } catch {
+          musicPlaying = false;
+        }
+      }
+
+      function stopMusic() {
+        musicWanted = false;
+        window.clearTimeout(musicTimer);
+        musicTimer = null;
+        musicPlaying = false;
+        if (audioContext) audioContext.close().catch(() => {});
+        audioContext = null;
+        musicMaster = null;
+        musicButton.classList.remove("is-playing");
+        musicButton.setAttribute("aria-pressed", "false");
+        musicButton.setAttribute("aria-label", "开启背景音乐");
+      }
+
+      function updateFromForm() {
+        state.recipient = recipientInput.value;
+        state.subtitle = subtitleInput.value;
+        state.message = messageInput.value;
+        state.signature = signatureInput.value;
+        state.date = dateInput.value;
+        state.ticketTitle = ticketTitleInput.value;
+        state.ticketSubtitle = ticketSubtitleInput.value;
+        state.ticketDate = ticketDateInput.value;
+        state.noteText = noteInput.value;
+        state.noteSignature = noteSignatureInput.value;
+        render();
+        saveState();
+      }
+
+      function compressImage(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = reject;
+          reader.onload = () => {
+            const image = new Image();
+            image.onerror = reject;
+            image.onload = () => {
+              const maxSide = 1000;
+              const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.round(image.width * scale);
+              canvas.height = Math.round(image.height * scale);
+              const context = canvas.getContext("2d");
+              context.drawImage(image, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL("image/jpeg", 0.76));
+            };
+            image.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function compressStickerImage(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = reject;
+          reader.onload = () => {
+            const image = new Image();
+            image.onerror = reject;
+            image.onload = () => {
+              const maxSide = 720;
+              const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.round(image.width * scale);
+              canvas.height = Math.round(image.height * scale);
+              const context = canvas.getContext("2d");
+              context.drawImage(image, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL("image/png"));
+            };
+            image.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function assetToDataUrl(url) {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error("asset fetch failed");
+          const blob = await response.blob();
+          return await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = reject;
+            reader.onload = () => resolve(String(reader.result).replace(/^data:[^;]+;/, "data:image/webp;"));
+            reader.readAsDataURL(blob);
+          });
+        } catch {
+          return await new Promise((resolve, reject) => {
+            const image = new Image();
+            image.onerror = reject;
+            image.onload = () => {
+              const canvas = document.createElement("canvas");
+              canvas.width = image.naturalWidth;
+              canvas.height = image.naturalHeight;
+              canvas.getContext("2d").drawImage(image, 0, 0);
+              resolve(canvas.toDataURL("image/webp", 0.9));
+            };
+            image.src = url;
+          });
+        }
+      }
+
+      document.querySelector("#envelopeButton").addEventListener("click", openEnvelope);
+      mainButton.addEventListener("click", () => {
+        if (!stage.classList.contains("is-open")) {
+          openEnvelope();
+          return;
+        }
+        if (stage.classList.contains("is-stacked")) {
+          const focused = revealKeepsakes.find(
+            (item) => item.classList.contains("is-focused") && !item.classList.contains("item-off")
+          );
+          if (focused) {
+            revealKeepsake(focused);
+            return;
+          }
+          const next = revealOrder
+            .map((key) => revealKeepsakes.find((item) => item.dataset.item === key))
+            .find(
+              (item) =>
+                item &&
+                state.items[item.dataset.item] !== false &&
+                !item.classList.contains("is-pulled")
+            );
+          if (next) revealKeepsake(next);
+        }
+      });
+      document.querySelector("#replayButton").addEventListener("click", replayEnvelope);
+      document.querySelector("#settingsButton").addEventListener("click", openDrawer);
+      document.querySelector("#closeSettings").addEventListener("click", closeDrawer);
+      backdrop.addEventListener("click", closeDrawer);
+
+      revealKeepsakes.forEach((item) => {
+        item.addEventListener("click", () => revealKeepsake(item));
+        item.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            revealKeepsake(item);
+          }
+        });
+      });
+
+      musicButton.addEventListener("click", () => {
+        if (musicPlaying) {
+          stopMusic();
+        } else {
+          musicWanted = true;
+          startMusic();
+        }
+      });
+
+      document.addEventListener("pointerdown", (event) => {
+        if (event.target.closest?.("#musicButton")) return;
+        if (musicWanted && !musicPlaying) startMusic();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          if (musicWanted && !musicPlaying) startMusic();
+        }
+      });
+
+      [...textInputs, dateInput].forEach((input) => {
+        input.addEventListener("input", updateFromForm);
+      });
+
+      itemToggles.forEach((input) => {
+        input.addEventListener("change", () => {
+          state.items[input.dataset.itemToggle] = input.checked;
+          render();
+          saveState();
+          if (stage.classList.contains("is-open")) updatePullProgress();
+        });
+      });
+
+      captionInputs.forEach((input) => {
+        input.addEventListener("input", () => {
+          const index = Number(input.dataset.captionInput);
+          state.photoCaptions[index] = input.value;
+          render();
+          saveState();
+        });
+      });
+
+      document.querySelectorAll("[data-theme-choice]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.theme = button.dataset.themeChoice;
+          render();
+          saveState();
+        });
+      });
+
+      photoInputs.forEach((input) => {
+        input.addEventListener("change", async () => {
+          const file = input.files?.[0];
+          if (!file) return;
+          const index = Number(input.dataset.photoInput);
+          showToast(`正在放好拍立得 ${index + 1}…`);
+          try {
+            state.photos[index] = await compressImage(file);
+            state.items[`photo${index + 1}`] = true;
+            render();
+            saveState();
+            showToast(`拍立得 ${index + 1} 已换好`);
+          } catch {
+            showToast("这张照片暂时无法读取，请换一张试试");
+          }
+          input.value = "";
+        });
+      });
+
+      stickerInputs.forEach((input) => {
+        input.addEventListener("change", async () => {
+          const file = input.files?.[0];
+          if (!file) return;
+          const index = Number(input.dataset.stickerInput);
+          showToast(`正在处理贴纸 ${index + 1}…`);
+          try {
+            state.stickers[index] = await compressStickerImage(file);
+            state.items.stickers = true;
+            render();
+            saveState();
+            showToast(`贴纸 ${index + 1} 已放好`);
+          } catch {
+            showToast("这张贴纸暂时无法读取，请换一张透明 PNG 试试");
+          }
+          input.value = "";
+        });
+      });
+
+      document.querySelectorAll("[data-remove-photo]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.photos[Number(button.dataset.removePhoto)] = null;
+          render();
+          saveState();
+          showToast("已移除这张照片");
+        });
+      });
+
+      document.querySelectorAll("[data-remove-sticker]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.stickers[Number(button.dataset.removeSticker)] = null;
+          render();
+          saveState();
+          showToast("已移除这张贴纸");
+        });
+      });
+
+      document.querySelector("#clearPhotos").addEventListener("click", () => {
+        state.photos = [null, null, null, null, null];
+        render();
+        saveState();
+        showToast("已恢复默认卡片");
+      });
+
+      document.querySelector("#saveSettings").addEventListener("click", () => {
+        updateFromForm();
+        closeDrawer();
+        showToast("设置已保存");
+      });
+
+      document.querySelector("#exportPage").addEventListener("click", async () => {
+        updateFromForm();
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll(".spark").forEach((spark) => spark.remove());
+        clone.querySelector("#stage")?.classList.remove("is-open");
+        clone.querySelector("#settingsDrawer")?.setAttribute("aria-hidden", "true");
+        const cloneBody = clone.querySelector("body");
+        cloneBody?.classList.remove("drawer-open");
+        if (cloneBody) cloneBody.dataset.shareMode = "true";
+        clone.querySelector("#personal-data")?.remove();
+
+        const mainScript = [...clone.querySelectorAll("script")].find((script) =>
+          script.textContent.includes('const STORAGE_KEY = "birthday-envelope-v3"')
+        );
+        const dataScript = document.createElement("script");
+        dataScript.id = "personal-data";
+        dataScript.textContent =
+          `window.__BIRTHDAY_DATA__ = ${JSON.stringify(state).replace(/</g, "\\u003c")};`;
+        mainScript?.before(dataScript);
+
+        let html = `<!doctype html>\n${clone.outerHTML}`;
+        for (const asset of ["assets/seal-red.webp", "assets/seal-green.webp", "assets/seal-pink.webp"]) {
+          try {
+            const dataUrl = await assetToDataUrl(asset);
+            html = html.split(asset).join(dataUrl);
+          } catch {
+            // Keep the relative asset path if the browser blocks local file access.
+          }
+        }
+        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `birthday-envelope-${new Date().toISOString().slice(0, 10)}.html`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("专属网页已导出");
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeDrawer();
+      });
+
+      stage.addEventListener("pointermove", (event) => {
+        const rect = stage.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - 0.5;
+        const y = (event.clientY - rect.top) / rect.height - 0.5;
+        stage.style.setProperty("--mx", `${x * 24}px`);
+        stage.style.setProperty("--my", `${y * 20}px`);
+      });
+
+      stage.addEventListener("pointerleave", () => {
+        stage.style.setProperty("--mx", "0px");
+        stage.style.setProperty("--my", "0px");
+      });
+
+      createStarField();
+      syncForm();
+      render();
+      startMusic();
+    })();
+  </script>
+</body>
+</html>
